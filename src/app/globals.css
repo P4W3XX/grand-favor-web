@@ -33,11 +33,9 @@
   ::placeholder { @apply text-dim opacity-100; }
 }
 
-/* Ekran kontaktów z GTA. Ciemna karta, bo jasna zjada na fiolecie kontrast. */
-@utility dusk {
-  --color-card: rgb(23 23 36 / .4);
-  background-image: linear-gradient(25deg, #452b54 0%, #5e3c69 45%, #93517f 100%);
-}
+/* Telefon trzymany poziomo. */
+@custom-variant short (@media (height < 30rem));
+
 @utility glass { @apply border border-line bg-dark/75 backdrop-blur-xl; }
 /* Biały napis z ciemnym konturem jak na mapie w GTA. */
 @utility map-tag {
@@ -47,16 +45,14 @@
 }
 /* Okienko zadania z GTA: ciemne, z ostrymi rogami i różową kreską u góry. */
 @utility mission {
-  --corner: 0px;
   --color-card: rgb(255 255 255 / .12);
   @apply border border-t-0 border-black/50 font-soft backdrop-blur-[3px] text-[19px] leading-[1.45] text-[#e9e8ee] shadow-[0_4px_18px_rgb(0_0_0/.3)];
   background-image: linear-gradient(#1b1a24, #1b1a24), linear-gradient(#f17ca9, #f17ca9), linear-gradient(160deg, rgb(44 44 58 / .96), rgb(32 32 46 / .93));
   background-size: 100% 1px, 100% 5px, auto;
   background-repeat: no-repeat;
 }
-/* Boczne menu i panele obok mapy, w stylu okienka zadania. */
+/* Boczne menu i panele, w stylu okienka zadania. */
 @utility panel {
-  --corner: 0px;
   --color-card: rgb(255 255 255 / .08);
   --font-head: var(--font-gta);
   @apply font-soft text-[#e9e8ee];

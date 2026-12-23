@@ -64,3 +64,19 @@ test('serwer: znajomy przestaje doceniać moje zadania, ale zachowuje serduszka'
   assert.deepEqual(changes(before, after).map((c) => `${c.do} ${c.id}`), ['setPerson m', 'saveTask moje'])
   assert.deepEqual(setRelation(before, 'm', 'partner').tasks, before.tasks)
 })
+
+test('serwer: grupa, jej zadania i to, kto je dodał albo zrobił', () => {
+  const profile = (id: string, first: string) => ({ id, nick: id, first, last: '', emoji: '' })
+  const member = (group_id: string, member: string, role: 'owner' | 'member' | 'invited', invited_by: string | null = null) => ({ group_id, member, role, invited_by })
+  const state = stateFrom('ja', [profile('ja', 'Ola'), profile('mama', 'Ewa'), profile('zosia', 'Zosia')], [contact('m', { friend: 'mama', name: 'Mama' })], [
+    row('od-zosi', 'zosia', { group_id: 'g', seen_by: ['zosia'] }), row('moje', 'ja', { group_id: 'g', seen_by: ['ja'] }), row('po-kims', 'x', { owner: null, group_id: 'g', seen_by: ['ja'] }), row('nieznana', 'mama', { group_id: 'inna' }),
+  ], [{ id: 'h', data: { title: 'Śmieci', group: { id: 'g', name: 'Dom' }, by: 'mama' }, done_at: '2026-12-23T10:00:00Z', news: true }, { id: 'h2', data: { title: 'Pranie', group: { id: 'g', name: 'Dom' }, by: 'ja' }, done_at: '2026-12-23T10:00:00Z', news: false }],
+  [{ id: 'g', name: 'Dom' }, { id: 'z', name: 'Praca' }], [member('g', 'obca', 'invited', 'mama'), member('g', 'ja', 'member', 'mama'), member('g', 'zosia', 'member'), member('g', 'mama', 'owner'), member('z', 'ja', 'invited', 'mama')])
+  assert.deepEqual(state.groups!.map((g) => [g.name, g.by, g.members.map((m) => m.name)]), [['Dom', undefined, ['Mama', 'Ty', 'Zosia', 'Zaproszona osoba']], ['Praca', 'Mama', ['Ty']]])
+  assert.deepEqual(state.tasks.map((t) => [t.id, t.group?.name, t.by, t.fresh]), [['od-zosi', 'Dom', 'Zosia', true], ['moje', 'Dom', undefined, undefined], ['po-kims', 'Dom', undefined, undefined]])
+  assert.deepEqual(state.news, [{ id: 'h', kind: 'done', who: 'Mama', title: 'Śmieci' }])
+  assert.deepEqual(state.history!.map((p) => [p.group?.name, p.by]), [['Dom', 'Mama'], ['Dom', undefined]])
+  assert.ok(!('groups' in stateFrom('ja', [], [], []))) // starsza baza
+  const [sent] = changes({ people: [], tasks: [] }, { people: [], tasks: [state.tasks[0]] }) as { after: Record<string, unknown> }[]
+  assert.deepEqual([sent.after.group, 'by' in sent.after, 'fresh' in sent.after], ['g', false, false])
+})

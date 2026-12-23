@@ -1,7 +1,7 @@
 import { createClient, type RealtimeChannel } from '@supabase/supabase-js'
-import { HISTORY, profileOf, type Profile, type Relation } from './logic'
-import { clearGuest, closeAccount, getState, guest, keep, openAccount, setSend, store, tell } from './store'
-import { changes, linkedFrom, stateFrom, type Change, type ContactRow, type HistoryRow, type News, type ProfileRow, type TaskRow } from './sync'
+import { CREW, HISTORY, profileOf, type Profile, type Relation } from './logic'
+import { clearGuest, closeAccount, getState, guest, keep, openAccount, setSend, setTour, store, tell } from './store'
+import { changes, linkedFrom, stateFrom, type Change, type ContactRow, type GroupRow, type HistoryRow, type MemberRow, type News, type ProfileRow, type TaskRow } from './sync'
 
 const address = process.env.NEXT_PUBLIC_SUPABASE_URL, publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 /** Brak, gdy strona nie ma ustawionego serwera. Wtedy wszystko działa tylko w tej przeglądarce. */
@@ -30,14 +30,17 @@ export async function pull() {
   if (!cloud || !me || waiting) return
   const mine = ++round
   try {
-    const [profiles, contacts, tasks, history] = await Promise.all([
+    // Starsza baza nie ma historii i grup, a reszta ma działać, więc te zapytania są bez ok() i z gwiazdką zamiast nazw nowych kolumn.
+    const [profiles, contacts, tasks, history, groups, members] = await Promise.all([
       ok(cloud.from('profiles').select('id, nick, first, last, emoji')),
       ok(cloud.from('contacts').select('id, friend, name, relation, hearts, status').order('created_at').order('id')),
-      ok(cloud.from('tasks').select('id, owner, doer, data, seen, state, news_by').order('created_at').order('id')),
-      cloud.from('history').select('id, data, done_at').order('done_at', { ascending: false }).limit(HISTORY), // bez ok(), bo starsza baza nie ma tej tabeli, a reszta ma działać
+      ok(cloud.from('tasks').select('*').order('created_at').order('id')),
+      cloud.from('history').select('*').order('done_at', { ascending: false }).limit(HISTORY),
+      cloud.from('groups').select('id, name').order('created_at').order('id'),
+      cloud.from('members').select('group_id, member, role, invited_by').order('joined_at').order('member'),
     ])
     if (mine !== round || waiting || account.get()?.id !== me) return
-    const { news: fresh, ...state } = stateFrom(me, profiles.data as ProfileRow[], contacts.data as ContactRow[], tasks.data as TaskRow[], (history.data as HistoryRow[] | null) ?? undefined)
+    const { news: fresh, ...state } = stateFrom(me, profiles.data as ProfileRow[], contacts.data as ContactRow[], tasks.data as TaskRow[], (history.data as HistoryRow[] | null) ?? undefined, (groups.data as GroupRow[] | null) ?? undefined, (members.data as MemberRow[] | null) ?? undefined)
     keep({ ...getState(), ...state })
     news.set(fresh)
   } catch { /* bez internetu zostaje kopia, a po powrocie sieci kanał łączy się i pobiera znowu */ }
@@ -151,6 +154,7 @@ export async function signUp(email: string, password: string, profile: Profile) 
   const { data, error } = await cloud!.auth.signUp({ email, password, options: { data: profile, emailRedirectTo: `${window.location.origin}/` } })
   if (error) return reason(error)
   if (data.user?.identities?.length === 0) return REASONS.email_exists // przy potwierdzaniu e-maila Supabase nie zgłasza tego jako błąd
+  setTour(true)
   return data.session ? undefined : 'Konto czeka na potwierdzenie. Kliknij link w wiadomości na e-mailu, a potem się zaloguj.'
 }
 /** Przechodzi na stronę Google. Zwraca, co poszło nie tak, albo nic. */
@@ -205,6 +209,28 @@ export async function invite(nick: string, relation: Relation) {
 export const accept = (id: string, relation: Relation) => {
   keep({ ...getState(), people: getState().people.map((p) => (p.id === id ? { ...p, relation, status: undefined } : p)) })
   enqueue(() => ok(cloud!.rpc('accept', { p_id: id, p_relation: relation })))
+}
+/** Tworzy grupę albo zmienia nazwę i zaprasza kolejne osoby (id z kontaktów). Zwraca, co poszło nie tak, albo nic. */
+export async function saveGroup(id: string | null, name: string, people: string[]) {
+  const { error } = await cloud!.rpc('save_group', { p_id: id, p_name: name, p_people: people })
+  if (!error) return void await pull()
+  return { limit: `W grupie może być najwyżej ${CREW} osób.`, groups: 'Możesz zarządzać najwyżej 20 grupami.', forbidden: 'Grupę zmienia tylko osoba, która nią zarządza.' }[error.message] ?? reason({})
+}
+export const joinGroup = (id: string) => {
+  keep({ ...getState(), groups: getState().groups?.map((g) => (g.id === id ? { ...g, by: undefined } : g)) })
+  enqueue(() => ok(cloud!.rpc('join_group', { p_id: id })))
+}
+/** Grupa znika z tej strony od razu, razem ze swoimi zadaniami. */
+const forget = (id: string) => keep({ ...getState(), groups: getState().groups?.filter((g) => g.id !== id), tasks: getState().tasks.filter((t) => t.group?.id !== id) })
+/** Wychodzi z grupy albo odrzuca zaproszenie, a z `user` usuwa z niej tę osobę. */
+export const leaveGroup = (id: string, user?: string) => {
+  if (user) keep({ ...getState(), groups: getState().groups?.map((g) => (g.id === id ? { ...g, members: g.members.filter((m) => m.user !== user) } : g)) })
+  else forget(id)
+  enqueue(() => ok(cloud!.rpc('leave_group', { p_id: id, p_member: user ?? account.get()!.id })))
+}
+export const deleteGroup = (id: string) => {
+  forget(id)
+  enqueue(() => ok(cloud!.from('groups').delete().eq('id', id)))
 }
 export const clearHistory = () => {
   keep({ ...getState(), history: [] })

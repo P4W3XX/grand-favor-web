@@ -5,8 +5,8 @@ import { clearHistory } from '../../cloud'
 import { dayText, type Past } from '../../logic'
 import { pastUrl, useNav } from '../../nav'
 import { ask, useApp } from '../../store'
-import { Fact, HEAD } from '../../TaskParts'
-import { Badge, Button, Card, cx, Empty, Icon, Page, Section, Sign, taskBadge } from '../../ui'
+import { Fact, Head } from '../../TaskParts'
+import { Badge, Button, Card, cx, Empty, Icon, Page, Section, taskBadge } from '../../ui'
 
 /** Wykonane zadania po dniach. Kliknięte pokazuje się na mapie. */
 export default function History() {
@@ -32,11 +32,11 @@ const hour = (time: number) => new Date(time).toLocaleTimeString('pl-PL', { hour
 function PastRow({ past, open, swap }: { past: Past; open: boolean; swap: boolean }) {
   const state = useApp()
   return (
-    <Link href={pastUrl(past.id)} replace={swap} aria-current={open || undefined} className={cx('flex min-h-16 items-center gap-4 px-4 py-3 max-sm:hover:bg-white/5 max-sm:active:bg-white/10 sm:hover:picked', open && 'picked')}>
+    <Link href={pastUrl(past.id)} replace={swap} aria-current={open || undefined} className={cx('flex min-h-16 items-center gap-4 px-4 py-3 hover:picked active:picked', open && 'picked')}>
       <Badge {...taskBadge(past, state)} />
       <span className="min-w-0 grow">
         <span className="block break-words">{past.title}</span>
-        <span className="block text-[15px] text-dim">{[hour(past.doneAt), state.people.find((p) => p.id === (past.doer ?? past.from))?.name].filter(Boolean).join(' · ')}</span>
+        <span className="block text-[15px] text-dim">{[hour(past.doneAt), past.group?.name, past.by ?? state.people.find((p) => p.id === (past.doer ?? past.from))?.name].filter(Boolean).join(' · ')}</span>
       </span>
     </Link>
   )
@@ -48,17 +48,13 @@ function PastCard({ past }: { past: Past }) {
   const name = (id?: string | null) => state.people.find((p) => p.id === id)?.name
   const fan = name(past.fan), doer = name(past.doer), from = name(past.from)
   return (
-    <Card label={past.title} close={back}>
-      <header className="flex items-center gap-3">
-        <span aria-hidden className={cx(HEAD, 'grid size-13 shrink-0 place-items-center border border-[#f9b3cd] bg-[#c65583] text-[28px] leading-none text-white')}><Sign text={taskBadge(past, state).text} className="size-full" /></span>
-        <h1 className={cx(HEAD, 'min-w-0 grow text-[31px] leading-none break-words text-white')}>{past.title}</h1>
-        <button type="button" aria-label="Zamknij" title="Zamknij" onClick={back} className="-mt-3 -mr-3 grid size-11 shrink-0 place-items-center self-start text-white/60 hover:text-white"><Icon name="close" size={18} /></button>
-      </header>
+    <Card label={past.title} close={back} head={<Head sign={taskBadge(past, state).text} group={!!past.group} title={past.title} close={back} />}>
       {fan && <p className="flex items-center gap-2"><Icon name="heart" size={22} className="text-[#f0588f]" />{fan} to docenia</p>}
       <dl>
         <Fact name="Wykonane">{dayText(past.doneAt)}, {hour(past.doneAt)}</Fact>
         {from && <Fact name="Kto zlecił">{from}</Fact>}
-        {doer && <Fact name="Kto zrobił">{doer}</Fact>}
+        {past.group && <Fact name="Grupa">{past.group.name}</Fact>}
+        {(doer || past.group) && <Fact name="Kto zrobił">{doer ?? past.by ?? 'Ty'}</Fact>}
       </dl>
     </Card>
   )

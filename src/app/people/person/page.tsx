@@ -44,7 +44,7 @@ function Details({ person }: { person: Person }) {
         <Section title="Twoja nazwa" footer={person.user ? 'Tak ta osoba nazywa się u Ciebie. Ona tego nie zobaczy. Puste pole przywraca nazwę z konta.' : 'Ta osoba nie ma konta, więc nazywa się tak, jak ją zapiszesz.'}>
           <Field label={person.user ? 'np. Mama' : 'Imię, np. Mama'} aria-label="Twoja nazwa" value={name} maxLength={30} onChange={(event) => setName(event.target.value)} />
         </Section>
-        <button disabled={!ready} className="h-12 w-full rounded-(--corner,9999px) bg-pink font-semibold text-onpink hover:brightness-105">Zapisz</button>
+        <button disabled={!ready} className="h-12 w-full bg-pink font-semibold text-onpink hover:brightness-105">Zapisz</button>
       </form>
       {/* przy zaproszeniu pyta o to przycisk „Przyjmij” */}
       {person.status !== 'received' && <div className="mt-5"><RelationPicker value={person.relation} onPick={(relation) => update((state) => setRelation(state, person.id, relation))} /></div>}

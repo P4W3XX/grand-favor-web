@@ -267,3 +267,131 @@ test('baza: konto założone na cudzy e-mail przejmuje właściciel z Google', a
   assert.deepEqual((await db.query('select u.encrypted_password p, s.user_id is not null s from auth.users u left join auth.sessions s on s.user_id = u.id order by u.id')).rows,
     [{ p: null, s: false }, { p: 'hasło', s: true }, { p: 'hasło', s: true }])
 })
+
+/** Grupa Ani z Bartkiem, który przyjął zaproszenie. */
+async function crew() {
+  const base = await database(), { as, friends } = base
+  const bartek = await friends()
+  const [{ g }] = await as<{ g: string }>(ANIA, `select save_group(null, ' Dom ', $1) g`, [[bartek]])
+  await as(BARTEK, 'select join_group($1)', [g])
+  return { ...base, bartek, g, roles: async () => (await base.db.query<{ r: string }>(`select p.nick || ' ' || m.role r from members m join profiles p on p.id = m.member order by 1`)).rows.map((row) => row.r) }
+}
+
+test('grupa: zaproszony widzi zadania i osoby dopiero po zgodzie', async () => {
+  const { db, as, friends, save, data } = await database()
+  const bartek = await friends()
+  await as(ANIA, `insert into contacts (owner, id, name) values ($1, 'mama', 'Mama')`, [ANIA])
+  const [{ g }] = await as<{ g: string }>(ANIA, `select save_group(null, ' Dom ', $1) g`, [[bartek, 'mama']]) // Mama nie ma konta
+  await save(ANIA, 't', null, { ...list(), group: g })
+  assert.deepEqual(await as(BARTEK, 'select name from groups'), [{ name: 'Dom' }])
+  assert.deepEqual(await as(BARTEK, 'select member, role, invited_by from members'), [{ member: BARTEK, role: 'invited', invited_by: ANIA }])
+  assert.equal(await data(BARTEK, 't'), undefined)
+  await assert.rejects(save(BARTEK, 't', list(), list('chleb')), /forbidden/)
+  await assert.rejects(save(BARTEK, 'x', null, { ...list(), group: g }), /forbidden/)
+  await db.exec('delete from realtime.messages')
+  await as(BARTEK, 'select join_group($1)', [g])
+  assert.deepEqual((await db.query('select distinct topic from realtime.messages order by 1')).rows, [{ topic: `user:${ANIA}` }, { topic: `user:${BARTEK}` }])
+  assert.ok(await data(BARTEK, 't'))
+  assert.equal((await as(BARTEK, 'select from members')).length, 2)
+  // Obcy nie wejdzie ani nie podejrzy.
+  await as(OBCY, 'select join_group($1)', [g])
+  for (const table of ['groups', 'members', 'tasks']) assert.deepEqual(await as(OBCY, `select * from ${table}`), [])
+  await assert.rejects(save(OBCY, 'y', null, { ...list(), group: g }), /forbidden/)
+  await assert.rejects(as(OBCY, `select save_group($1, 'Moja', '{}')`, [g]), /forbidden/)
+  await assert.rejects(as(BARTEK, `select save_group($1, 'Moja', '{}')`, [g]), /forbidden/) // nazwę zmienia i zaprasza tylko Ania
+  await assert.rejects(as(OBCY, `insert into members (group_id, member, role) values ($1, $2, 'member')`, [g, OBCY]))
+  await assert.rejects(as(BARTEK, `update members set role = 'owner'`))
+  await as(OBCY, 'select leave_group($1, $2)', [g, BARTEK])
+  await as(BARTEK, 'select leave_group($1, $2)', [g, ANIA])
+  await as(BARTEK, 'delete from groups')
+  assert.equal((await as(ANIA, 'select from members')).length, 2)
+  await assert.rejects(as('', 'select my_groups()'))
+  await assert.rejects(as('', 'select * from groups'))
+})
+
+test('grupa: każdy dodaje, zmienia i kończy, a reszta się o tym dowiaduje', async () => {
+  const { db, as, save, data, g, bartek } = await crew()
+  const start = { ...list(), doer: bartek, fan: bartek, group: g, goal: { now: 10, target: 100, unit: 'zł' } }
+  await save(ANIA, 't', null, start)
+  assert.deepEqual([(await data(BARTEK, 't'))!.doer, (await data(BARTEK, 't'))!.fan, 'group' in (await data(BARTEK, 't'))!], [null, null, false])
+  assert.deepEqual(await as(BARTEK, 'select owner, doer, group_id, seen_by from tasks'), [{ owner: ANIA, doer: null, group_id: g, seen_by: [ANIA] }])
+  await as(BARTEK, `select read_news(array['t']), read_news(array['t'])`)
+  assert.deepEqual(await as(BARTEK, 'select seen_by from tasks'), [{ seen_by: [ANIA, BARTEK] }])
+  // Zmieniają naraz i nic nie ginie.
+  await save(ANIA, 't', start, { ...start, items: list('chleb').items, goal: { ...start.goal, now: 20 } })
+  await save(BARTEK, 't', start, { ...start, title: 'Od Bartka', items: list('mleko').items, goal: { ...start.goal, now: 15 } })
+  const now = (await data(ANIA, 't'))! as typeof start
+  assert.deepEqual([now.title, now.items.map((i) => i.done), now.goal.now], ['Od Bartka', [true, true], 25])
+  assert.deepEqual(await as(ANIA, 'select owner from tasks'), [{ owner: ANIA }]) // dalej wiadomo, kto je dodał
+  await save(BARTEK, 't', now, { ...now, title: 'Bez grupy', group: undefined }) // z grupy nie da się go wyjąć
+  assert.equal((await data(ANIA, 't'))!.title, 'Bez grupy')
+  await db.exec('delete from realtime.messages')
+  await as(BARTEK, `select end_task('t', true)`)
+  await as(ANIA, `select end_task('t', true)`) // drugie kliknięcie nic nie dodaje
+  assert.deepEqual((await db.query('select distinct topic from realtime.messages order by 1')).rows, [{ topic: `user:${ANIA}` }, { topic: `user:${BARTEK}` }])
+  assert.equal(await data(ANIA, 't'), undefined)
+  const past = (uid: string) => as(uid, 'select data, news from history')
+  const entry = { title: 'Bez grupy', group: { id: g, name: 'Dom' }, by: BARTEK }
+  assert.deepEqual([await past(ANIA), await past(BARTEK)], [[{ data: entry, news: true }], [{ data: entry, news: false }]])
+  await as(ANIA, `select read_news(array['t'])`)
+  assert.equal((await past(ANIA))[0].news, false)
+  await save(BARTEK, 'u', null, { ...list(), group: g })
+  await as(ANIA, `select end_task('u', false)`) // usunięte znika bez śladu
+  assert.deepEqual([await data(BARTEK, 'u'), (await past(BARTEK)).length], [undefined, 1])
+})
+
+test('grupa: własne zadanie można do niej przenieść, a cudzego nie', async () => {
+  const { as, save, data, g, bartek } = await crew()
+  await save(ANIA, 'moje', null, list())
+  await save(ANIA, 'moje', list(), { ...list(), group: g })
+  assert.ok(await data(BARTEK, 'moje'))
+  assert.deepEqual(await as(ANIA, 'select seen_by from tasks'), [{ seen_by: [ANIA] }])
+  await as(BARTEK, `select save_group(null, 'Praca', '{}')`)
+  const [{ id: other }] = await as<{ id: string }>(BARTEK, `select id from groups where name = 'Praca'`)
+  const given = { ...list(), doer: bartek }
+  await save(ANIA, 'zlecone', null, given)
+  await save(BARTEK, 'zlecone', given, { ...given, items: list('chleb').items, group: other })
+  assert.deepEqual(await as(ANIA, `select group_id, doer from tasks where id = 'zlecone'`), [{ group_id: null, doer: BARTEK }])
+  await save(BARTEK, 'moje', list(), { ...list(), title: 'x', group: other }) // ani między grupami
+  assert.deepEqual(await as(ANIA, `select group_id, data->>'title' as title from tasks where id = 'moje'`), [{ group_id: g, title: 'x' }])
+})
+
+test('grupa: najwyżej 5 osób i 20 grup', async () => {
+  const { db, as } = await database()
+  await db.exec(`insert into auth.users select gen_random_uuid(), jsonb_build_object('nick', 'osoba' || g) from generate_series(1, 5) g;
+    insert into contacts (owner, id, friend) select '${ANIA}', nick, id from profiles where nick like 'osoba%'`)
+  const people = [1, 2, 3, 4, 5].map((n) => `osoba${n}`)
+  await assert.rejects(as(ANIA, `select save_group(null, 'Dom', $1)`, [people]), /limit/)
+  const [{ g }] = await as<{ g: string }>(ANIA, `select save_group(null, 'Dom', $1) g`, [people.slice(0, 4)])
+  await assert.rejects(as(ANIA, `select save_group($1, 'Dom', $2)`, [g, people.slice(4)]), /limit/)
+  await as(ANIA, `select save_group($1, 'Nowa nazwa', $2)`, [g, people.slice(0, 1)]) // ta osoba już tu jest
+  assert.deepEqual(await as(ANIA, 'select g.name, count(*)::int n from groups g join members m on m.group_id = g.id group by 1'), [{ name: 'Nowa nazwa', n: 5 }])
+  await assert.rejects(as(ANIA, `select save_group(null, '  ', '{}')`))
+  await as(ANIA, `select save_group(null, 'g' || g, '{}') from generate_series(1, 19) g`)
+  await assert.rejects(as(ANIA, `select save_group(null, 'za dużo', '{}')`), /groups/)
+})
+
+test('grupa: wyjście, usunięcie osoby, konta i całej grupy', async () => {
+  const { db, as, save, data, g, roles } = await crew()
+  await save(ANIA, 'ani', null, { ...list(), group: g })
+  await save(BARTEK, 'bartka', null, { ...list(), group: g })
+  await as(ANIA, 'select leave_group($1, $2)', [g, BARTEK])
+  assert.deepEqual([await roles(), await data(BARTEK, 'bartka'), await data(BARTEK, 'ani')], [['ania owner'], undefined, undefined]) // nie widzi już nawet swojego
+  assert.deepEqual(await as(ANIA, 'select id, owner from tasks order by id'), [{ id: 'ani', owner: ANIA }, { id: 'bartka', owner: null }])
+  await assert.rejects(save(BARTEK, 'bartka', list(), list('chleb')), /forbidden/)
+  await as(BARTEK, `select end_task('bartka', true)`)
+  assert.ok(await data(ANIA, 'bartka'))
+  // Wraca, a gdy Ania usuwa konto, grupa i zadania zostają u Bartka.
+  await as(ANIA, `select save_group($1, 'Dom', array(select id from contacts))`, [g])
+  await as(BARTEK, 'select join_group($1)', [g])
+  await as(ANIA, 'select delete_account()')
+  assert.deepEqual([await roles(), (await as<{ id: string }>(BARTEK, 'select id from tasks order by id')).map((t) => t.id)], [['bartek owner'], ['ani', 'bartka']])
+  await db.exec('delete from realtime.messages')
+  await as(BARTEK, 'delete from groups')
+  for (const table of ['groups', 'members', 'tasks']) assert.equal((await db.query(`select from ${table}`)).rows.length, 0)
+  assert.deepEqual((await db.query('select distinct topic from realtime.messages')).rows, [{ topic: `user:${BARTEK}` }])
+  // Gdy wychodzi ostatnia osoba, grupa znika razem z zaproszeniami.
+  await as(BARTEK, `select save_group(null, 'Sam', '{}')`)
+  await as(BARTEK, 'select leave_group(id, $1) from groups', [BARTEK])
+  assert.equal((await db.query('select from groups')).rows.length, 0)
+})

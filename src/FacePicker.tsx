@@ -15,7 +15,7 @@ export const FacePicker = ({ profile, onPick, small }: { profile: Profile; onPic
         const face = id && `/faces/${id}.webp`, on = profile.emoji === face
         return (
           <button key={id} type="button" aria-pressed={on} aria-label={name} title={name} onClick={() => onPick(face)}
-            className={cx('grid aspect-square w-full place-items-center overflow-hidden rounded-(--corner,9999px) font-head leading-none', small ? 'text-[23px]' : 'text-[30px]', on ? 'bg-pink text-onpink outline-3 outline-offset-2 outline-pink' : 'bg-white/10 hover:brightness-110')}><Sign text={face || myInitials(profile)} className="size-full" /></button>
+            className={cx('grid aspect-square w-full place-items-center overflow-hidden font-head leading-none', small ? 'text-[23px]' : 'text-[30px]', on ? 'bg-pink text-onpink outline-3 outline-offset-2 outline-pink' : 'bg-white/10 hover:brightness-110')}><Sign text={face || myInitials(profile)} className="size-full" /></button>
         )
       })}
     </div>

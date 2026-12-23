@@ -5,7 +5,7 @@ import { FacePicker } from '../../../FacePicker'
 import { cleanNick, fullName, profileOf } from '../../../logic'
 import { account, cloud, deleteAccount, saveNick, signOut } from '../../../cloud'
 import { useNav } from '../../../nav'
-import { ask, maps, saveMaps, saveProfile, useApp, type Maps } from '../../../store'
+import { ask, maps, saveMaps, saveProfile, setTour, useApp, type Maps } from '../../../store'
 import { Face, Field, Icon, MAPS, myBadge, Page, Row, Section, Select } from '../../../ui'
 
 /** Własny profil. Zapisuje się sam przy każdej zmianie, a nick przyciskiem, bo może być zajęty. */
@@ -39,7 +39,7 @@ export default function Account() {
         <Section title="Nick" footer="Od 3 do 20 znaków. Każdy nick może mieć tylko jedna osoba, bo po nim znajdują się znajomi.">
           <Row className="pr-1.5"><span aria-hidden className="text-dim">@</span><Field label="nick" value={nick} autoCapitalize="none" spellCheck={false} readOnly={busy} aria-invalid={!!problem} className="-ml-3 px-0.5"
             onChange={(event) => { setDraft(cleanNick(event.target.value)); setProblem(undefined) }} />
-            <button disabled={!ready} className="h-10 shrink-0 rounded-(--corner,9999px) bg-pink px-4 text-[15px] font-semibold text-onpink hover:brightness-105">{busy ? 'Chwila…' : 'Zapisz'}</button></Row>
+            <button disabled={!ready} className="h-10 shrink-0 bg-pink px-4 text-[15px] font-semibold text-onpink hover:brightness-105">{busy ? 'Chwila…' : 'Zapisz'}</button></Row>
           {problem && <p role="alert" className="px-4 py-3 text-[#ff9a93]">{problem}</p>}
         </Section>
       </form>
@@ -58,7 +58,10 @@ export default function Account() {
           <Icon name="next" size={14} className="text-dim" />
         </a>
       </Section>
-      <Section><Link href="/privacy" className="flex min-h-13 items-center gap-3 px-4 hover:bg-white/5"><Icon name="privacy" className="text-pink" />Prywatność</Link></Section>
+      <Section>
+        <button type="button" onClick={() => setTour(true)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left hover:bg-white/5"><Icon name="map" className="text-pink" />Jak działa apka</button>
+        <Link href="/privacy" className="flex min-h-13 items-center gap-3 px-4 hover:bg-white/5"><Icon name="privacy" className="text-pink" />Prywatność</Link>
+      </Section>
       {me && <Section title="Konto">
         <Row><span className="min-w-0 truncate text-dim">{me.email}</span></Row>
         <button type="button" onClick={signOut} className="flex min-h-13 w-full items-center px-4 text-left hover:bg-white/5">Wyloguj się</button>

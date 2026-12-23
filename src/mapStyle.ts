@@ -97,14 +97,15 @@ const FONTS = {
 }
 
 export type NearName = { at: LngLat; name: string; label: string; far: number }
-/** Cała mapa: kolory dnia albo nocy, bryły budynków i nazwy blisko środka. Zmiany mapa nanosi sama, bez wczytywania od nowa. */
-export const mapStyle = ({ dark, is3d, near = [] }: { dark: boolean; is3d: boolean; near?: NearName[] }) => { const C = dark ? NIGHT : DAY; return {
+/** Cała mapa: kolory dnia albo nocy, bryły budynków, nazwy blisko środka i linie od otwartego zadania do jego sklepów (`lines`). Zmiany mapa nanosi sama, bez wczytywania od nowa. */
+export const mapStyle = ({ dark, is3d, near = [], lines = [] }: { dark: boolean; is3d: boolean; near?: NearName[]; lines?: [LngLat, LngLat][] }) => { const C = dark ? NIGHT : DAY; return {
   version: 8,
   'font-faces': FONTS,
   sources: {
     osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     relief: { type: 'raster', tiles: ['https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 6 },
     near: { type: 'geojson', data: { type: 'FeatureCollection', features: near.map(({ at, ...properties }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: at }, properties })) } },
+    lines: { type: 'geojson', data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: lines }, properties: {} } },
   },
   layers: [
     // Z bliska teren bez opisu to zwykle zabudowa, więc jest szary jak miasto, a z daleka zielony.
@@ -140,6 +141,7 @@ export const mapStyle = ({ dark, is3d, near = [] }: { dark: boolean; is3d: boole
     { id: 'building-3d', type: 'fill-extrusion', source: 'osm', 'source-layer': 'building', minzoom: 13, filter: ['!=', ['get', 'hide_3d'], true],
       layout: { visibility: is3d ? 'visible' : 'none' },
       paint: { 'fill-extrusion-color': buildingColor(C), 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 5], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] } },
+    { id: 'lines', type: 'line', source: 'lines', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#f584ae', 'line-width': 5, 'line-dasharray': [0.01, 2] } }, // prawie zerowa kreska z okrągłym końcem to kropka
     // Nazwy miejsc blisko środka ekranu. Leżą pod ikonkami, więc żadnej nie wypychają, a same szukają wolnej strony.
     { ...label('near-name', '', null, 13, C.halo, { minzoom: NAMES_FROM, layout: { ...PLAIN, 'text-field': ['get', 'label'], 'text-variable-anchor': ['top', 'top-left', 'top-right', 'left', 'right'], 'text-radial-offset': 0.7, 'text-padding': 0, 'symbol-sort-key': ['get', 'far'] } }),
       source: 'near', 'source-layer': undefined },

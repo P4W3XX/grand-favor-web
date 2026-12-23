@@ -4,14 +4,14 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { addToLink, checkInLink, finishLink, openLink } from './cloud'
-import { addProgress, count, editItems, fit, initials, missing, type Item, type LngLat, type Task } from './logic'
+import { addProgress, allDone, branches, count, editItems, fit, initials, inShop, missing, type Item, type LngLat, type Task } from './logic'
 import { MapCanvas, MapMark } from './MapCanvas'
 import { mapStyle } from './mapStyle'
 import { useDark } from './MapView'
 import { ask, done, signedIn, tell } from './store'
 import type { LinkedTask } from './sync'
-import { Check, Fact, Fan, HEAD, Progress } from './TaskParts'
-import { Button, cx, Empty, Icon, PinBadge, RouteLink, Sign, START, STRIP } from './ui'
+import { Check, Fact, Fan, HEAD, Head, List, Progress, ShopPart } from './TaskParts'
+import { Button, cx, Empty, PIN, PinBadge, RouteLink, START, TASK, TASK_BODY, TASK_FOOT } from './ui'
 
 const EVERY = 8000
 
@@ -19,9 +19,10 @@ const EVERY = 8000
 export function LinkTask() {
   const link = useSearchParams().get('k') ?? ''
   const dark = useDark()
-  const style = useMemo(() => mapStyle({ dark, is3d: false }), [dark])
   const card = useRef<HTMLElement>(null)
   const [seen, setSeen] = useState<LinkedTask | null>() // null = link już nie działa, undefined = jeszcze nie wiadomo
+  const lines = JSON.stringify(seen ? branches(seen.task) : []) // tekst, bo to samo zadanie przychodzi co chwilę jako nowe
+  const style = useMemo(() => mapStyle({ dark, is3d: false, lines: JSON.parse(lines) }), [dark, lines])
   const [failed, setFailed] = useState(false)
   const [finished, setFinished] = useState<string>() // kto zlecił zrobione zadanie
   const sending = useRef(0)
@@ -74,13 +75,13 @@ export function LinkTask() {
       <MapCanvas style={style} options={{ center: [19.4, 52], zoom: 5, dragRotate: false }}>
         {(map) => seen && <Places map={map} seen={seen} card={card} />}
       </MapCanvas>
-      <main ref={card} aria-label={task?.title ?? 'Zadanie'} aria-busy={seen === undefined && !failed} className={cx(START, 'mission flex max-h-[60dvh] flex-col md:max-h-[calc(100dvh-24px)]')}>
+      <main ref={card} aria-label={task?.title ?? 'Zadanie'} aria-busy={seen === undefined && !failed} className={cx(START, TASK, 'max-h-[60dvh] md:max-h-[calc(100dvh-24px)]')}>
         {finished ? <Empty icon="done" title="Zrobione!" text={`${finished} już o tym wie.`} />
           : seen === null ? <Empty icon="done" title="Nie ma tego zadania" text="Jest już zrobione albo usunięte. Możesz też mieć niepełny link." />
           : task ? <TaskBody seen={seen} check={check} add={add} />
           : failed ? <Empty icon="route" title="Nie udało się otworzyć" text="Sprawdź internet i spróbuj jeszcze raz."><Button title="Spróbuj ponownie" onClick={load} /></Empty>
           : <p className="px-5 py-10 text-center text-dim">Otwieram zadanie…</p>}
-        <div className={cx(STRIP, 'flex shrink-0 flex-col gap-1 pb-1')}>
+        <div className={cx(TASK_FOOT, 'flex flex-col gap-1 pb-1')}>
           {task && !finished && <div className="flex gap-2">
             {task.items?.some((i) => !i.done) ? <Button main disabled title={`Zrobione ${count(task.items)}`} className="grow" /> : <Button main title="Zrobione" icon="check" className="grow" onClick={finish} />}
             {task.at && <RouteLink title="Wyznacz cel" icon="route" iconOnly at={task.at} />}
@@ -101,12 +102,9 @@ function TaskBody({ seen: { task, from, emoji, fan }, check, add }: { seen: Link
   const items = task.items ?? [], shops = task.shops ?? []
   const loose = items.filter((i) => !shops.some((shop) => shop.id === i.shop))
   const rows = (some: Item[]) => some.map((item) => <Check key={item.id} item={item} onChange={() => check(item)} />)
-  return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain p-5 *:shrink-0">
-      <header className="flex items-center gap-3">
-        <span aria-hidden className={cx(HEAD, 'grid size-13 shrink-0 place-items-center border border-[#f9b3cd] bg-[#c65583] text-[28px] leading-none text-white')}><Sign text={emoji || sign(from)} className="size-full" /></span>
-        <h1 className={cx(HEAD, 'min-w-0 grow text-[31px] leading-none break-words text-white')}>{task.title}</h1>
-      </header>
+  return <>
+    <Head sign={emoji || sign(from)} title={task.title} />
+    <div className={TASK_BODY}>
       {fan && <Fan name={fan} />}
       {task.text && <p className="break-words whitespace-pre-line">{task.text}</p>}
       <dl>
@@ -114,31 +112,19 @@ function TaskBody({ seen: { task, from, emoji, fan }, check, add }: { seen: Link
         {task.big && <Fact name="Priorytet">Duży</Fact>}
       </dl>
       {task.goal && <Progress goal={task.goal} add={add} />}
-      {shops.map((shop) => {
-        const here = items.filter((i) => i.shop === shop.id)
-        return (
-          <div key={shop.id}>
-            <div className="flex min-h-12 items-center gap-3 border-b border-white/20 pb-2">
-              <Icon name="cart.fill" size={24} className="text-pink" />
-              <h2 className={cx(HEAD, 'min-w-0 grow truncate text-xl leading-6')}>{shop.name}</h2>
-              <RouteLink title={`Wyznacz cel: ${shop.name}`} icon="route" iconOnly at={shop.at} />
-            </div>
-            {rows(here)}
-          </div>
-        )
-      })}
-      {loose.length > 0 && <div>{shops.length > 0 && <h2 className={cx(HEAD, 'text-xl')}>Gdziekolwiek</h2>}{rows(loose)}</div>}
+      {shops.map((shop) => { const here = inShop(items, shop.id); return <ShopPart key={shop.id} shop={shop} items={here}>{rows(here)}</ShopPart> })}
+      {loose.length > 0 && <List>{shops.length > 0 && <h2 className={cx(HEAD, 'px-3 py-2 text-xl')}>Gdziekolwiek</h2>}{rows(loose)}</List>}
     </div>
-  )
+  </>
 }
 
 const sign = (name: string) => initials(name.replace(/^@/, ''))
 
 /** Pinezki zadania i jego sklepów, na środku tej części mapy, której nie zasłania okienko. */
 function Places({ map, seen: { task, from, fan }, card }: { map: Map; seen: LinkedTask; card: RefObject<HTMLElement | null> }) {
-  const pins: { key: string; at: LngLat; name: string; shop?: true }[] = [
+  const pins: { key: string; at: LngLat; name: string; shop?: boolean; bought?: boolean }[] = [
     ...(task.at ? [{ key: 'task', at: task.at, name: task.title }] : []),
-    ...(task.shops ?? []).map((shop) => ({ key: shop.id, at: shop.at, name: shop.name, shop: true as const })),
+    ...(task.shops ?? []).map((shop) => ({ key: shop.id, at: shop.at, name: shop.name, shop: true, bought: allDone(inShop(task.items, shop.id)) })),
   ]
   const places = JSON.stringify(pins.map((pin) => pin.at))
   useEffect(() => {
@@ -154,12 +140,15 @@ function Places({ map, seen: { task, from, fan }, card }: { map: Map; seen: Link
     window.addEventListener('resize', show)
     return () => window.removeEventListener('resize', show)
   }, [map, card, places])
-  return pins.map(({ key, at, name, shop }) => (
-    <MapMark key={key} map={map} at={at} anchor="top" y={-59}>{/* czubek dzióbka jest 59 od góry */}
-      <div className="flex w-40 flex-col items-center">
-        <span className="grid size-17 place-items-center"><PinBadge text={sign(from)} icon={shop ? 'cart.fill' : task.icon} love={!!fan && !shop} big={task.big} /></span>
-        <span className="map-tag max-w-full truncate px-1 uppercase">{name}</span>
-      </div>
-    </MapMark>
-  ))
+  return pins.map(({ key, at, name, shop, bought }) => {
+    const pin = shop && task.at ? PIN.shop : PIN.main
+    return (
+      <MapMark key={key} map={map} at={at} anchor="top" y={-pin.tip} z={shop ? 0 : 1}>
+        <div className="flex w-40 flex-col items-center">
+          <span className={cx('grid place-items-center', pin.box)}><PinBadge text={sign(from)} icon={shop ? (bought ? 'check' : 'cart.fill') : task.icon} love={!!fan && !shop} big={task.big} size={pin.size} /></span>
+          <span className="map-tag max-w-full truncate px-1 uppercase">{name}</span>
+        </div>
+      </MapMark>
+    )
+  })
 }

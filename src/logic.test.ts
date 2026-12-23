@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addProgress, bond, cleanNick, completeTask, dayText, distance, editItems, fit, fullName, itemsFrom, missing, myInitials, parseAmount, parseItems, profileOf, progress, removePerson, removeShop, restore, saveShop, steps, taskMessage, type State } from './logic.ts'
+import { mergeEdit, addProgress, allDone, branches, bond, cleanNick, completeTask, dayText, distance, editItems, fit, fullName, inShop, itemsFrom, missing, myInitials, parseAmount, parseItems, profileOf, progress, removePerson, removeShop, restore, saveShop, steps, taskMessage, type State, type Task } from './logic.ts'
 
 const state: State = {
   me: [21.0122, 52.2297],
@@ -128,4 +128,24 @@ test('edycja listy: poprawka nie gubi odhaczenia ani sklepu', () => {
   const next = itemsFrom([{ id: 'a', text: 'Mleko 2%, jajka' }, { id: 'nowy', text: 'Masło' }, { id: 'pusty', text: ' ' }], old)
   assert.deepEqual(next.map(({ text, done, shop }) => [text, done, shop]), [['Mleko 2%', true, 'lidl'], ['jajka', false, undefined], ['Masło', false, undefined]])
   assert.equal(next[0].id, 'a')
+})
+
+test('formularz: zmiany innych z czasu edycji nie giną', () => {
+  const item = (id: string, more = {}) => ({ id, text: id, done: false, ...more })
+  const opened: Task = { id: 't', title: 'Dom', text: '', at: null, doer: null, fan: null, big: true, items: [item('a'), item('b'), item('c'), item('d')], goal: { now: 1, target: 5, unit: '' } }
+  // Ktoś w tym czasie odhaczył a, usunął c, dopisał x, przestawił miejsce i dodał postęp.
+  const now: Task = { ...opened, at: [21, 52], by: 'Mama', items: [item('a', { done: true }), item('b'), item('d'), item('x')], goal: { now: 3, target: 5, unit: '' } }
+  const next: Task = { id: 't', title: 'Nowy', text: '', at: null, doer: null, fan: null, items: [item('a', { text: 'A' }), item('b'), item('c'), item('nowe')], goal: { now: 1, target: 9, unit: 'zł' } }
+  const { big: _, ...rest } = mergeEdit(opened, next, now)
+  assert.equal(_, undefined)
+  assert.deepEqual({ ...rest, big: true }, { ...now, title: 'Nowy', items: [item('a', { done: true, text: 'A' }), item('b'), item('x'), item('nowe')], goal: { now: 3, target: 9, unit: 'zł' } })
+  const plain = { ...next, items: undefined, goal: undefined }
+  assert.deepEqual([mergeEdit(opened, plain, now).items, mergeEdit(opened, plain, now).goal], [undefined, undefined])
+})
+
+test('sklepy: co kupić w którym, kiedy gotowe i linie od głównego miejsca', () => {
+  const items = [{ id: 'a', text: 'Karp', done: true, shop: 'lidl' }, { id: 'b', text: 'Sól', done: false }]
+  const shops = [{ id: 'lidl', name: 'Lidl', at: [21, 52] as [number, number] }]
+  assert.deepEqual([allDone(inShop(items, 'lidl')), allDone(inShop(items, 'apteka')), allDone(items), inShop(undefined, 'lidl')], [true, false, false, []]) // pusty sklep nie jest gotowy
+  assert.deepEqual([branches({ at: [20, 50], shops }), branches({ at: null, shops }), branches({ at: [20, 50] })], [[[[20, 50], [21, 52]]], [], []])
 })

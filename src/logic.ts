@@ -7,8 +7,8 @@ export type Item = { id: string; text: string; done: boolean; shop?: string }
 export type Shop = { id: string; name: string; at: LngLat }
 /** Cel do uzbierania, np. 320 z 500 zł. unit może być puste. */
 export type Goal = { now: number; target: number; unit: string }
-/** at: null = bez miejsca, doer: null = ja, fan: kto to doceni, items: lista do odhaczania (brak = zadanie bez listy), big: duży priorytet, icon: brak = inicjały, from: kto z kontem mi je zlecił, fresh: dostane i jeszcze nieotwarte */
-export type Task = { id: string; title: string; text: string; at: LngLat | null; doer: string | null; fan: string | null; items?: Item[]; shops?: Shop[]; goal?: Goal; big?: true; icon?: Icon; from?: string; fresh?: true }
+/** at: null = bez miejsca, doer: null = ja, fan: kto to doceni, items: lista do odhaczania (brak = zadanie bez listy), big: duży priorytet, icon: brak = inicjały, from: kto z kontem mi je zlecił, fresh: dostane i jeszcze nieotwarte, group: wspólne zadanie tej grupy, by: imię osoby, która je do niej dodała, brak = ja albo nie wiadomo */
+export type Task = { id: string; title: string; text: string; at: LngLat | null; doer: string | null; fan: string | null; items?: Item[]; shops?: Shop[]; goal?: Goal; big?: true; icon?: Icon; from?: string; fresh?: true; group?: { id: string; name: string }; by?: string }
 /** Obrazki na pinezkę zadania: nazwa symbolu iPhone'a i podpis w formularzu. */
 export const ICONS = {
   'camera.macro': 'Kwiaty', 'cart.fill': 'Zakupy', 'shippingbox.fill': 'Paczka', 'gift.fill': 'Prezent', 'fork.knife': 'Jedzenie', 'house.fill': 'Dom',
@@ -17,10 +17,15 @@ export const ICONS = {
 export type Icon = keyof typeof ICONS
 /** nick bez małpy, emoji: '' = inicjały */
 export type Profile = { nick: string; first: string; last: string; emoji: string }
-/** Wykonane zadanie w historii. at: jego miejsce albo pierwszy sklep z listy */
-export type Past = Pick<Task, 'id' | 'title' | 'at' | 'doer' | 'fan' | 'from' | 'big' | 'icon'> & { doneAt: number }
-/** me: brak = nie wiadomo, gdzie jest telefon; profile: brak, dopóki nikt go nie wypełnił; started: brak = ekran powitalny; history: od najnowszych */
-export type State = { me?: LngLat; people: Person[]; tasks: Task[]; profile?: Profile; started?: true; history?: Past[] }
+/** user: konto, me: to ja, invited: jeszcze nie przyjęła zaproszenia, owner: zarządza grupą */
+export type Member = { user: string; name: string; emoji?: string; role: 'owner' | 'member' | 'invited'; me?: true }
+/** by: kto mnie zaprosił, tylko dopóki nie odpowiem */
+export type Group = { id: string; name: string; members: Member[]; by?: string }
+export const CREW = 5 // tyle osób mieści grupa, pilnuje tego też baza
+/** Wykonane zadanie w historii. at: jego miejsce albo pierwszy sklep z listy, by: kto zrobił zadanie grupy, brak = ja */
+export type Past = Pick<Task, 'id' | 'title' | 'at' | 'doer' | 'fan' | 'from' | 'big' | 'icon' | 'group' | 'by'> & { doneAt: number }
+/** me: brak = nie wiadomo, gdzie jest telefon; profile: brak, dopóki nikt go nie wypełnił; started: brak = ekran powitalny; history: od najnowszych; groups: brak = nie ma konta albo serwer ich nie zna */
+export type State = { me?: LngLat; people: Person[]; tasks: Task[]; profile?: Profile; started?: true; history?: Past[]; groups?: Group[] }
 
 /** Zapisany stan. Rzuca błąd, gdy jest uszkodzony, a dawne logowanie traktuje jak obejrzane powitanie. */
 export function restore({ login, ...saved }: State & { login?: string }): State {
@@ -48,6 +53,10 @@ export const parseItems = (text: string): Item[] => text.split(/\n|[,;](?=\s|$)/
   .map((line) => line.replace(/^\s*[-–•*]\s+/, '').trim()).filter(Boolean)
   .map((line) => ({ id: newId(), text: line, done: false }))
 
+export const inShop = (items: Item[] | undefined, shop: string) => (items ?? []).filter((i) => i.shop === shop)
+export const allDone = (items: Item[]) => items.length > 0 && items.every((i) => i.done)
+/** Linie na mapie od głównego miejsca zadania do każdego sklepu z jego listy. */
+export const branches = ({ at, shops }: Pick<Task, 'at' | 'shops'>): [LngLat, LngLat][] => (at ? (shops ?? []).map((shop) => [at, shop.at]) : [])
 export const count = (items: Item[]) => `${items.filter((i) => i.done).length}/${items.length}`
 export const progress = ({ items, goal }: Task) => (goal ? `${amount(goal.now)} z ${amount(goal.target, goal.unit)}` : items?.length ? `Lista ${count(items)}` : undefined)
 
@@ -87,6 +96,20 @@ export const itemsFrom = (lines: { id: string; text: string }[], old: Item[] = [
   const before = old.find((i) => i.id === line.id)
   return parseItems(line.text).map((item, n) => (before && n === 0 ? { ...before, text: item.text } : item))
 })
+
+/** To, co zmienia formularz. */
+const EDITED = ['title', 'text', 'at', 'doer', 'fan', 'items', 'shops', 'goal', 'big', 'icon', 'group'] as const
+/** Nakłada zmiany z formularza na zadanie `now`, bo od otwarcia formularza (`opened`) ktoś mógł coś odhaczyć albo dopisać. */
+export function mergeEdit(opened: Task, next: Task, now: Task): Task {
+  const has = (items: Item[] | undefined, id: string) => items?.find((i) => i.id === id)
+  const merged = { ...now, ...Object.fromEntries(EDITED.filter((k) => JSON.stringify(opened[k]) !== JSON.stringify(next[k])).map((k) => [k, next[k]])) }
+  if (opened.items && next.items && now.items) merged.items = [
+    ...now.items.flatMap((i) => { const was = has(opened.items, i.id), is = has(next.items, i.id); return was && !is ? [] : was && is && was.text !== is.text ? { ...i, text: is.text } : i }),
+    ...next.items.filter((i) => !has(opened.items, i.id)),
+  ]
+  if (next.goal && now.goal) merged.goal = { ...merged.goal!, now: now.goal.now }
+  return merged
+}
 
 const mapLink = ([lng, lat]: LngLat) => `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(5)},${lng.toFixed(5)}` // otwiera się na każdym telefonie
 /** Zadanie jako zwykła wiadomość, dla kogoś bez tej apki. */
@@ -134,10 +157,10 @@ export function fit(points: LngLat[], width: number, height: number): { center: 
 
 export const HISTORY = 200 // tyle ostatnich zadań pamięta historia na stronie
 export function completeTask(state: State, task: Task, now = Date.now()): State {
-  const { id, title, at, doer, fan, from, big, icon } = task
+  const { id, title, at, doer, fan, from, big, icon, group } = task
   return {
     ...state,
-    history: [{ id, title, at: at ?? task.shops?.[0]?.at ?? null, doer, fan, from, big, icon, doneAt: now }, ...(state.history ?? [])].slice(0, HISTORY),
+    history: [{ id, title, at: at ?? task.shops?.[0]?.at ?? null, doer, fan, from, big, icon, group, doneAt: now }, ...(state.history ?? [])].slice(0, HISTORY),
     tasks: state.tasks.filter((t) => t.id !== task.id),
     people: state.people.map((p) => (p.id === task.fan ? { ...p, hearts: p.hearts + 1 } : p)),
   }

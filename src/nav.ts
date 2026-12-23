@@ -6,10 +6,13 @@ export const url = (path: string, params: Record<string, string | false | null |
   return query ? `${path}?${query}` : path
 }
 /** Zmienia adres tej samej strony od razu, bez pytania serwera. */
-export const setParams = (change: Record<string, string | undefined>) =>
-  window.history.replaceState(null, '', url(window.location.pathname, { ...Object.fromEntries(new URLSearchParams(window.location.search)), ...change }))
+export const setParams = (change: Record<string, string | undefined>) => {
+  const next = url(window.location.pathname, { ...Object.fromEntries(new URLSearchParams(window.location.search)), ...change })
+  if (next !== window.location.pathname + window.location.search) window.history.replaceState(null, '', next) // Safari pozwala na 100 zmian w 30 s
+}
 
-export const taskUrl = (id: string) => url('/task', { id })
+/** shop: sklep, który ma być od razu rozwinięty */
+export const taskUrl = (id: string, shop?: string) => url('/task', { id, shop })
 export const pastUrl = (id: string) => url('/history', { id })
 export const editUrl = (task: Task) => url('/add', { id: task.id, place: !task.at && 'no' })
 

@@ -77,6 +77,11 @@ export const maps = store<Maps | ''>((() => {
 })())
 export const saveMaps = (next: Maps | '') => { maps.set(next); localStorage.setItem(MAPS, next) }
 
+const TOUR = 'grand-favor-samouczek'
+/** Czy pokazać samouczek. Zapisane, bo po założeniu konta trzeba czasem najpierw potwierdzić e-mail. */
+export const tour = store(typeof window !== 'undefined' && localStorage.getItem(TOUR) !== null)
+export const setTour = (on: boolean) => { tour.set(on); if (on) localStorage.setItem(TOUR, 'tak'); else localStorage.removeItem(TOUR) }
+
 /** Bez zapisu na dysk, bo lokalizacja zmienia się co chwilę. */
 export const setMe = (me: LngLat | undefined) => app.set({ ...app.get(), me })
 
@@ -97,8 +102,8 @@ export const finish = (task: Task) => {
   done.set({ title: task.title, name: after?.name, ...(now.level > before.level && { level: now.name }) })
 }
 
-/** Miejsce pod celownikiem. Podstawia je mapa, a czyta formularz zadania. */
-export const reticle: { at?: () => LngLat } = {}
+/** Miejsce pod celownikiem. Podstawia je mapa, a czyta formularz zadania. near: mapa jest na tyle blisko, że celownik coś wskazuje */
+export const reticle: { at?: () => LngLat; near?: () => boolean } = {}
 
 export type Choice = { label: string; kind?: 'main' | 'danger'; run: (typed: string) => void }
 /** Okienko z pytaniem. input: podpis pola na liczbę */

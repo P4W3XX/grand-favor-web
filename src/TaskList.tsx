@@ -9,9 +9,9 @@ import { Badge, Bar, Button, cx, Empty, Page, Section, taskBadge } from './ui'
 /** Lista zadań. Na dużym ekranie zostaje też obok otwartego zadania, żeby dało się przeskakiwać między nimi. */
 export function TaskList() {
   const path = usePathname()
-  const { tasks } = useApp()
+  const { tasks, groups = [] } = useApp()
   const { push } = useNav()
-  const mine = tasks.filter((t) => !t.doer), others = tasks.filter((t) => t.doer)
+  const mine = tasks.filter((t) => !t.doer && !t.group), others = tasks.filter((t) => t.doer)
   if (path !== '/tasks' && path !== '/task') return null
   return (
     <Page title="Zadania" action={<Button title="Historia misji" icon="history" iconOnly onClick={() => push('/history')} />} className={path === '/task' ? 'max-xl:hidden' : undefined}>
@@ -21,18 +21,19 @@ export function TaskList() {
         </Empty>
       )}
       {mine.length > 0 && <Section title="Twoje">{mine.map((task) => <TaskRow key={task.id} task={task} />)}</Section>}
+      {groups.map(({ id, name }) => { const shared = tasks.filter((t) => t.group?.id === id); return shared.length > 0 && <Section key={id} title={name}>{shared.map((task) => <TaskRow key={task.id} task={task} />)}</Section> })}
       {others.length > 0 && <Section title="Zlecone znajomym">{others.map((task) => <TaskRow key={task.id} task={task} />)}</Section>}
     </Page>
   )
 }
 
-function TaskRow({ task }: { task: Task }) {
+export function TaskRow({ task }: { task: Task }) {
   const state = useApp()
   const path = usePathname()
   const open = useSearchParams().get('id') === task.id
-  const facts = [task.fresh && 'Nowe', state.people.find((p) => p.id === (task.doer ?? task.from))?.name, progress(task), task.at && distance(state.me, task.at)].filter(Boolean).join(' · ')
+  const facts = [task.fresh && 'Nowe', state.people.find((p) => p.id === (task.doer ?? task.from))?.name ?? task.by, progress(task), task.at && distance(state.me, task.at)].filter(Boolean).join(' · ')
   return (
-    <Link href={taskUrl(task.id)} replace={path === '/task'} aria-current={open || undefined} className={cx('flex min-h-16 items-center gap-4 px-4 py-3 max-sm:hover:bg-white/5 max-sm:active:bg-white/10 sm:hover:picked', open && 'picked')}>
+    <Link href={taskUrl(task.id)} replace={path === '/task'} aria-current={open || undefined} className={cx('flex min-h-16 items-center gap-4 px-4 py-3 hover:picked active:picked', open && 'picked')}>
       <Badge {...taskBadge(task, state)} />
       <span className="min-w-0 grow">
         <span className="block break-words">{task.title}</span>

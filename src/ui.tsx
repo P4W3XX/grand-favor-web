@@ -17,9 +17,9 @@ export const Sign = ({ text, className }: { text: string; className?: string }) 
   text.startsWith('/') ? <img src={text} alt="" draggable={false} className={cx('block object-cover', className)} /> : text
 )
 
-type BadgeLook = { text: string; icon?: IconName; love?: boolean; big?: boolean; fresh?: boolean; size?: number }
+type BadgeLook = { text: string; icon?: IconName; love?: boolean; big?: boolean; fresh?: boolean; group?: boolean; size?: number }
 /** Kafelek zadania: ciemny z różowym znakiem, a przy dużym priorytecie różowy z ciemnym. Znak to obrazek, postać albo inicjały. */
-export function Badge({ text, icon, love, big, fresh, size = 40 }: BadgeLook) {
+export function Badge({ text, icon, love, big, fresh, group, size = 40 }: BadgeLook) {
   const back = big ? 'bg-pink' : 'bg-dark'
   return (
     <span aria-hidden className="relative block shrink-0" style={{ width: size, height: size }}>
@@ -28,9 +28,12 @@ export function Badge({ text, icon, love, big, fresh, size = 40 }: BadgeLook) {
       </span>
       {love && <Love />}
       {fresh && <Fresh />}
+      {group && <Crew />}
     </span>
   )
 }
+/** Znaczek w rogu: zadanie jest wspólne, całej grupy. */
+export const Crew = () => <span className="absolute -right-2 -bottom-2 grid size-5.5 place-items-center rounded-full border-[1.5px] border-white bg-dark text-pink"><Icon name="people" size={14} /></span>
 /** Kółko przy nowym zadaniu. Z lewej, bo z prawej bywa serce i koszyk. */
 const Fresh = () => <span className="absolute -top-1.5 -left-1.5 size-4 rounded-full border-2 border-[#1b1a24] bg-[#ffd23f]" />
 const Love = () => <Icon name="heart" size={24} className="absolute -top-2.5 -right-[11px] fill-[#f0588f] stroke-[#1b1a24] stroke-[30] [paint-order:stroke]" />
@@ -47,21 +50,24 @@ export const PinBadge = ({ text, icon, love, big, fresh, size = 38 }: BadgeLook)
   </span>
 )
 
+/** Pinezka na mapie: pole razem z celownikiem, wielkość znaku i ile od góry pola jest czubek dzióbka, bo to on stoi na miejscu. Sklepy z listy są mniejsze od głównego zadania. */
+export const PIN = { main: { box: 'size-17', size: 38, tip: 59 }, shop: { box: 'size-14', size: 30, tip: 48 } }
+
 export const myBadge = (state: State) => { const profile = profileOf(state); return profile.emoji || myInitials(profile) }
 export const personInitials = ({ name }: Person) => initials(name.replace(/^@/, ''))
 /** faces: false = same inicjały zamiast postaci, tak jest na mapie */
-export const taskBadge = (task: Pick<Task, 'fan' | 'doer' | 'from' | 'icon' | 'big' | 'fresh'>, state: State, faces = true) => {
+export const taskBadge = (task: Pick<Task, 'fan' | 'doer' | 'from' | 'icon' | 'big' | 'fresh' | 'group'>, state: State, faces = true) => {
   const who = state.people.find((p) => p.id === (task.fan ?? task.doer ?? task.from))
-  return { text: who ? (faces && who.emoji) || personInitials(who) : faces ? myBadge(state) : myInitials(profileOf(state)), icon: task.icon, love: !!task.fan, big: task.big, fresh: task.fresh }
+  return { text: task.group ? initials(task.group.name) : who ? (faces && who.emoji) || personInitials(who) : faces ? myBadge(state) : myInitials(profileOf(state)), icon: task.icon, love: !!task.fan, big: task.big, fresh: task.fresh, group: !!task.group }
 }
 
-/** Kółko osoby, a w panelach obok mapy kwadrat. */
+/** Kwadrat osoby. */
 export const Face = ({ text, size = 40 }: { text: string; size?: number }) => (
-  <span aria-hidden className="grid shrink-0 place-items-center overflow-hidden rounded-(--corner,9999px) bg-pink font-head leading-none text-onpink" style={{ width: size, height: size, fontSize: size * 0.56 }}>{text.startsWith('/') ? <Sign text={text} className="size-full" /> : <span className="pt-0.5">{text}</span>}</span>
+  <span aria-hidden className="grid shrink-0 place-items-center overflow-hidden bg-pink font-head leading-none text-onpink" style={{ width: size, height: size, fontSize: size * 0.56 }}>{text.startsWith('/') ? <Sign text={text} className="size-full" /> : <span className="pt-0.5">{text}</span>}</span>
 )
 
 type Look = { title: string; icon?: IconName; iconOnly?: boolean; main?: boolean; className?: string }
-const look = ({ main, iconOnly, className }: Look) => cx('flex h-12 items-center justify-center gap-2 rounded-(--corner,9999px) font-semibold transition active:scale-[.97]',
+const look = ({ main, iconOnly, className }: Look) => cx('flex h-12 items-center justify-center gap-2 font-semibold transition active:scale-[.97]',
   main ? 'bg-pink text-onpink hover:brightness-105' : 'bg-card text-text hover:brightness-125', iconOnly ? 'w-12 shrink-0' : 'px-5', className)
 const inside = ({ title, icon, iconOnly }: Look) => <>{icon && <Icon name={icon} />}{!iconOnly && title}</>
 export const Button = ({ onClick, disabled, ...rest }: Look & Pick<ComponentProps<'button'>, 'onClick' | 'disabled'>) => (
@@ -98,11 +104,11 @@ export const Bar = ({ goal, className = 'h-1.5' }: { goal: Goal; className?: str
 )
 
 /** Na komputerze każdy panel stoi zaraz za bocznym menu na całą wysokość, a mapa zostaje obok. */
-const BESIDE = 'left-(--rail) sm:panel md:inset-y-0 md:right-auto md:h-auto md:w-100 md:border-r md:border-black/50'
+const BESIDE = 'panel left-(--rail) md:inset-y-0 md:right-auto md:h-auto md:w-100 md:border-r md:border-black/50'
 
 /** Pełny ekran zakładki. */
 export const Page = ({ title, action, back, className, children }: { title: string; action?: ReactNode; back?: () => void; className?: string; children: ReactNode }) => (
-  <main className={cx('dusk fixed inset-y-0 right-0 z-10 overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+112px)] sm:pb-6', BESIDE, className)}>
+  <main className={cx('fixed inset-y-0 right-0 z-10 overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+112px)] sm:pb-6', BESIDE, className)}>
     <header className="mb-3 flex min-h-12 items-center gap-2">
       {back && <Button title="Wróć" icon="back" iconOnly onClick={back} />}
       <h1 className="grow pt-1 pl-1 font-head text-[44px] leading-none">{title}</h1>
@@ -126,12 +132,21 @@ function useEscape(close: () => void) {
   }, [])
 }
 
-/** Okienko zadania na mapie. Na komputerze stoi tuż obok pinezki, a przy kilku miejscach (`wide`) z boku, żeby ich nie zasłaniać. Miejsce na nie zostawia MapView. */
-export function Card({ label, wide, close, children }: { label: string; wide?: boolean; close: () => void; children: ReactNode }) {
+/** Okienko zadania z przewijanym środkiem. Na niskim ekranie zabrakłoby na niego miejsca, więc tam przewija się całe. */
+export const TASK = 'mission flex flex-col short:block short:overflow-y-auto short:overscroll-contain'
+export const TASK_BODY = 'relative flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pb-4 *:shrink-0 empty:hidden'
+export const TASK_FOOT = cx(STRIP, 'shrink-0 short:sticky short:bottom-0')
+
+/** Okienko zadania na mapie. head i foot: góra i przyciski, które się nie przewijają. Na komputerze stoi tuż obok pinezki, a przy kilku miejscach (`wide`) z boku, żeby ich nie zasłaniać. Miejsce na nie zostawia MapView. */
+export function Card({ label, wide, close, head, foot, children }: { label: string; wide?: boolean; close: () => void; head?: ReactNode; foot?: ReactNode; children: ReactNode }) {
   useEscape(close)
   return (
-    <main aria-label={label} className={cx('mission fixed right-3 left-[calc(var(--rail)+12px)] bottom-[calc(env(safe-area-inset-bottom)+12px)] z-30 flex max-h-[56dvh] animate-rise flex-col gap-3 overflow-y-auto overscroll-contain p-5 *:shrink-0',
-      '[--side:var(--rail)] xl:[--side:calc(var(--rail)+25rem)] md:top-[calc(40dvh-64px)] md:right-auto md:bottom-auto md:max-h-[calc(60dvh-44px)] md:w-100', wide ? 'md:left-[calc(100vw-31rem)]' : 'md:left-[calc((100vw+var(--side)-31rem)/2+3.5rem)]')}>{children}</main>
+    <main aria-label={label} className={cx(TASK, 'fixed right-3 left-[calc(var(--rail)+12px)] bottom-[calc(env(safe-area-inset-bottom)+12px)] z-30 max-h-[56dvh] animate-rise',
+      '[--side:var(--rail)] xl:[--side:calc(var(--rail)+25rem)] md:top-[calc(40dvh-64px)] md:right-auto md:bottom-auto md:max-h-[calc(60dvh-44px)] md:w-100', wide ? 'md:left-[calc(100vw-31rem)]' : 'md:left-[calc((100vw+var(--side)-31rem)/2+3.5rem)]')}>
+      {head}
+      <div className={TASK_BODY}>{children}</div>
+      {foot && <div className={cx(TASK_FOOT, 'flex gap-2')}>{foot}</div>}
+    </main>
   )
 }
 
@@ -146,11 +161,11 @@ export function Sheet({ title, label, left, right, close, children }: { title?: 
     else if (by > 24) { if (tall) setTall(false); else close() }
   }
   return (
-    <main aria-label={label ?? title} className={cx('fixed right-0 bottom-0 z-30 flex animate-rise flex-col rounded-t-[28px] bg-ink shadow-2xl transition-[height] sm:rounded-none', tall ? 'h-[calc(100dvh-env(safe-area-inset-top)-12px)]' : 'h-[50dvh]', BESIDE)}>
+    <main aria-label={label ?? title} className={cx('fixed right-0 bottom-0 z-30 flex animate-rise flex-col border-t border-black/50 shadow-2xl transition-[height] md:border-t-0', tall ? 'h-[calc(100dvh-env(safe-area-inset-top)-12px)]' : 'h-[50dvh]', BESIDE)}>
       <header className="relative shrink-0">
         <div className={cx('touch-none md:touch-auto', title ? 'h-18' : 'h-7 md:h-4')} onPointerDown={(event) => { from.current = event.clientY; event.currentTarget.setPointerCapture(event.pointerId) }} onPointerUp={(event) => drop(event.clientY)}>
           <span className="mx-auto block h-2 w-10 translate-y-2 rounded-full border-y-[1.5px] border-transparent bg-white/30 bg-clip-padding md:hidden" />
-          {title && <h1 className="pt-5 text-center font-head text-2xl md:pt-6">{title}</h1>}
+          {title && <h1 className="pt-5 pr-10 text-center font-head text-2xl max-[359px]:text-lg/8 md:pt-6">{title}</h1>}{/* pr-10: środek między przyciskami, bo prawy jest szerszy */}
         </div>
         <div className="absolute top-4 left-4">{left}</div>
         <div className="absolute top-4 right-4">{right}</div>
@@ -162,8 +177,8 @@ export function Sheet({ title, label, left, right, close, children }: { title?: 
 
 export const Section = ({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) => (
   <section className="mb-5">
-    {title && <h2 className="px-4 pb-2 text-[15px] font-semibold text-dim sm:px-1 sm:font-head sm:text-xl sm:uppercase sm:text-text">{title}</h2>}
-    <div className="divide-y divide-line overflow-hidden rounded-(--corner,26px) bg-card">{children}</div>
+    {title && <h2 className="px-1 pb-2 font-head text-xl font-semibold text-text uppercase">{title}</h2>}
+    <div className="divide-y divide-line overflow-hidden bg-card">{children}</div>
     {footer && <p className="px-4 pt-2 text-[13px] text-dim">{footer}</p>}
   </section>
 )
@@ -171,12 +186,12 @@ export const Section = ({ title, footer, children }: { title?: string; footer?: 
 const ROW = 'flex min-h-13 items-center gap-3 px-4'
 export const Row = ({ className, ...rest }: ComponentProps<'div'>) => <div className={cx(ROW, className)} {...rest} />
 
-/** Pole w wierszu formularza. Podpis jest w środku, więc czytnik ekranu dostaje go osobno. */
+/** Pole w wierszu formularza. Podpis jest w środku, więc czytnik ekranu dostaje go osobno. Poza <form> „Gotowe” na klawiaturze telefonu tylko ją chowa. */
 export const Field = ({ label, className, ...rest }: { label: string } & ComponentProps<'input'>) => (
-  <input aria-label={label} placeholder={label} maxLength={80} autoComplete="off" enterKeyHint="done" className={cx('h-13 w-full min-w-0 bg-transparent px-4', className)} {...rest} />
+  <input aria-label={label} placeholder={label} maxLength={80} autoComplete="off" enterKeyHint="done" onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && !event.currentTarget.form) event.currentTarget.blur() }} className={cx('h-13 w-full min-w-0 bg-transparent px-4', className)} {...rest} />
 )
-export const Toggle = ({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) => (
-  <label className={ROW}><span className="grow py-2">{label}</span><input type="checkbox" role="switch" className="switch" checked={on} onChange={(event) => onChange(event.target.checked)} /></label>
+export const Toggle = ({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) => (
+  <label className={ROW}><span className="grow py-2">{label}</span><input type="checkbox" role="switch" className="switch" checked={on} disabled={disabled} onChange={(event) => onChange(event.target.checked)} /></label>
 )
 export const Select = ({ label, value, options, onChange }: { label: string; value: string; options: (readonly [string, string])[]; onChange: (value: string) => void }) => (
   <label className={cx(ROW, 'has-focus-visible:bg-white/10')}>
@@ -212,7 +227,7 @@ export function useTaskActions(task: Task | undefined) {
       if (!left) return end()
       ask({ ...left, cancel: 'Wróć', choices: [{ label: 'Zakończ', kind: 'main', run: end }] })
     },
-    remove: () => task && ask({ title: `${task.from ? 'Odrzucić' : 'Usunąć'} zadanie „${task.title}”?`, text: task.from && 'Osoba, która je zleciła, dowie się o tym.', cancel: 'Anuluj', choices: [
+    remove: () => task && ask({ title: `${task.from ? 'Odrzucić' : 'Usunąć'} zadanie „${task.title}”?`, text: task.group ? 'Zniknie u całej grupy.' : task.from && 'Osoba, która je zleciła, dowie się o tym.', cancel: 'Anuluj', choices: [
       { label: task.from ? 'Odrzuć' : 'Usuń', kind: 'danger', run: () => { back(); update((state) => ({ ...state, tasks: state.tasks.filter((t) => t.id !== task.id) })) } }] }),
   }
 }

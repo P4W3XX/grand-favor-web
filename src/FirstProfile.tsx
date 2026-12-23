@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { saveNick, signOut } from './cloud'
 import { FacePicker } from './FacePicker'
 import { cleanNick, myInitials, profileOf, type Profile } from './logic'
-import { useApp } from './store'
+import { setTour, useApp } from './store'
 import { cx, Face, Field, Row, Section, START, STRIP } from './ui'
 
 /** Nick, imię i nazwisko, wspólne z zakładaniem konta. */
@@ -26,7 +26,9 @@ export function FirstProfile() {
     event.preventDefault()
     setBusy(true)
     setProblem(undefined)
-    setProblem(await saveNick(profile))
+    const wrong = await saveNick(profile)
+    setProblem(wrong)
+    if (!wrong) setTour(true)
     setBusy(false)
   }
   return (

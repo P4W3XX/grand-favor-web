@@ -1,8 +1,8 @@
 'use client'
 import Link from 'next/link'
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { accept } from '../../cloud'
-import { bond, fullName, profileOf, RELATIONS, removePerson, type Person, type Relation } from '../../logic'
+import { accept, joinGroup, leaveGroup } from '../../cloud'
+import { bond, CREW, fullName, initials, profileOf, RELATIONS, removePerson, type Group, type Person, type Relation } from '../../logic'
 import { url, useNav } from '../../nav'
 import { ask, update, useApp } from '../../store'
 import { Button, Empty, Face, Icon, myBadge, Page, personInitials, Section } from '../../ui'
@@ -12,6 +12,8 @@ export default function People() {
   const { push } = useNav()
   const profile = profileOf(state)
   const waiting = state.people.filter((p) => p.status), people = state.people.filter((p) => !p.status)
+  const groups = state.groups ?? [], calls = groups.filter((g) => g.by), mine = groups.filter((g) => !g.by)
+  const crews = mine.length > 0 || (!!state.groups && people.some((p) => p.user)) // grupę zakłada się ze znajomymi, którzy mają konto
   return (
     <Page title="Znajomi" action={<Button title="Dodaj osobę" icon="addPerson" iconOnly onClick={() => push('/contact')} />}>
       <Section>
@@ -24,9 +26,13 @@ export default function People() {
           <Icon name="next" size={16} className="text-dim" />
         </Link>
       </Section>
-      {waiting.length > 0 && <Section title="Zaproszenia">{waiting.map((person) => <Invitation key={person.id} person={person} />)}</Section>}
+      {waiting.length + calls.length > 0 && <Section title="Zaproszenia">{calls.map((group) => <GroupCall key={group.id} group={group} />)}{waiting.map((person) => <Invitation key={person.id} person={person} />)}</Section>}
+      {crews && <Section title="Grupy">
+        {mine.map((group) => <GroupRow key={group.id} group={group} />)}
+        <Link href="/group" className="flex min-h-13 items-center gap-3 px-4 text-pink hover:bg-white/5"><Icon name="plus" />Nowa grupa</Link>
+      </Section>}
       {people.length > 0
-        ? <Section>{people.map((person) => <PersonRow key={person.id} person={person} />)}</Section>
+        ? <Section title={crews ? 'Osoby' : undefined}>{people.map((person) => <PersonRow key={person.id} person={person} />)}</Section>
         : !waiting.length && <Empty icon="people" title="Pusto" text="Dodaj kogoś, komu zlecisz zadanie albo kto je doceni."><Button main title="Dodaj osobę" icon="addPerson" onClick={() => push('/contact')} /></Empty>}
     </Page>
   )
@@ -42,6 +48,30 @@ const PersonLink = ({ person, text, children }: { person: Person; text: string; 
     {children}
   </Link>
 )
+
+function GroupRow({ group: { id, name, members } }: { group: Group }) {
+  const tasks = useApp().tasks.filter((t) => t.group?.id === id).length
+  return (
+    <Link href={url('/people/group', { id })} className="flex min-h-16 items-center gap-4 px-4 py-2 hover:bg-white/5">
+      <Face text={initials(name)} />
+      <span className="min-w-0 grow"><span className="block truncate">{name}</span><span className="block text-[15px] text-dim">Osoby {members.length}/{CREW} · Zadania: {tasks}</span></span>
+      <Icon name="next" size={16} className="text-dim" />
+    </Link>
+  )
+}
+
+/** Zaproszenie do grupy. */
+function GroupCall({ group: { id, name, by } }: { group: Group }) {
+  const no = () => ask({ title: `Odrzucić zaproszenie do grupy „${name}”?`, cancel: 'Anuluj', choices: [{ label: 'Odrzuć', kind: 'danger', run: () => leaveGroup(id) }] })
+  return (
+    <div className="flex min-h-16 items-center gap-3 px-4 py-2">
+      <Face text={initials(name)} />
+      <span className="min-w-0 grow"><span className="block truncate">{name}</span><span className="block text-[15px] text-dim">Grupa · {by}</span></span>
+      <Button main title="Przyjmij" onClick={() => joinGroup(id)} />
+      <Button title={`Odrzuć zaproszenie: ${name}`} icon="close" iconOnly onClick={no} />
+    </div>
+  )
+}
 
 /** Zaproszenie dostane, do przyjęcia, albo wysłane, które czeka na zgodę. */
 function Invitation({ person }: { person: Person }) {
@@ -70,7 +100,8 @@ function PersonRow({ person }: { person: Person }) {
     const count = tasks.filter((t) => t.doer === person.id).length
     ask({ title: `Usunąć kontakt „${person.name}”?`, text: count ? `Zlecone zadania też znikną (${count}).` : undefined, cancel: 'Anuluj', choices: [{ label: 'Usuń', kind: 'danger', run: () => drop(person) }] })
   }
-  const side = 'hidden pointer-coarse:flex w-28 shrink-0 snap-start flex-col items-center justify-center gap-0.5 text-[13px] font-semibold'
+  // Przezroczysty brzeg, bo przy ułamkowych pikselach kolor boków przebijał na krawędzi wiersza.
+  const side = 'hidden pointer-coarse:flex w-28 shrink-0 border-x border-transparent bg-clip-padding snap-start flex-col items-center justify-center gap-0.5 text-[13px] font-semibold'
   return (
     <div ref={strip} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
       <button type="button" tabIndex={-1} aria-hidden onClick={assign} className={`${side} bg-pink text-onpink`}><Icon name="mappin" size={22} />Zleć zadanie</button>

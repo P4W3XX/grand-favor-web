@@ -9,9 +9,10 @@ import type { IconName } from './icons'
 import { tempNick } from './logic'
 import { MapView } from './MapView'
 import { taskUrl, useNav } from './nav'
-import { ask, done, question, signedIn, useApp, type Choice } from './store'
+import { ask, done, question, signedIn, tour, useApp, type Choice } from './store'
 import { cx, Face, Icon, myBadge } from './ui'
 import { TaskList } from './TaskList'
+import { Tour } from './Tour'
 import { Welcome } from './Welcome'
 
 const TABS: [string, IconName, string][] = [['/', 'map', 'Mapa'], ['/tasks', 'list', 'Zadania'], ['/people', 'people', 'Znajomi']]
@@ -20,14 +21,15 @@ export function Shell({ children }: { children: ReactNode }) {
   use(browser('Zadania są zapisane w przeglądarce.'))
   const { started, profile } = useApp()
   const signed = signedIn.use()
+  const showTour = tour.use()
   const { prefetch } = useRouter()
   const path = usePathname()
   const panel = path === '/login' || path === '/privacy' // tylko one działają bez konta
   useEffect(watchAccount, [])
-  useEffect(() => { for (const path of ['/task', '/history', '/add', '/shop', '/contact']) prefetch(path) }, [prefetch])
+  useEffect(() => { for (const path of ['/task', '/history', '/add', '/shop', '/contact', '/group']) prefetch(path) }, [prefetch])
   return (
     <>
-      {path === '/link' ? children : signed && profile && tempNick(profile.nick) ? <div className="[--rail:0px]"><MapView /><FirstProfile /></div> : (cloud ? signed : started) ? <><MapView /><Tabs /><TaskList />{children}<News /></> : <><Welcome covered={panel} />{panel && <div className="[--rail:0px]">{children}</div>}</>}
+      {path === '/link' ? children : signed && profile && tempNick(profile.nick) ? <div className="[--rail:0px]"><MapView /><FirstProfile /></div> : (cloud ? signed : started) ? <><MapView /><Tabs /><TaskList />{children}<News />{showTour && <Tour />}</> : <><Welcome covered={panel} />{panel && <div className="[--rail:0px]">{children}</div>}</>}
       <Done />
       <Dialog />
     </>
@@ -40,8 +42,8 @@ function Tabs() {
   const id = useSearchParams().get('id')
   const card = path === '/task' || (path === '/history' && id)
   const state = useApp()
-  const dots: Record<string, string | false> = { '/tasks': state.tasks.some((t) => t.fresh) && 'Nowe zadanie', '/people': state.people.some((p) => p.status === 'received') && 'Nowe zaproszenie' }
-  const on = path.startsWith('/people') || ['/contact', '/privacy', '/login'].includes(path) ? '/people' : ['/tasks', '/task', '/history'].includes(path) ? '/tasks' : '/'
+  const dots: Record<string, string | false | undefined> = { '/tasks': state.tasks.some((t) => t.fresh) && 'Nowe zadanie', '/people': (state.people.some((p) => p.status === 'received') || state.groups?.some((g) => g.by)) && 'Nowe zaproszenie' }
+  const on = path.startsWith('/people') || ['/contact', '/group', '/privacy', '/login'].includes(path) ? '/people' : ['/tasks', '/task', '/history'].includes(path) ? '/tasks' : '/'
   return (
     <nav aria-label="Główne" className={cx('fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-20 flex gap-3 sm:panel sm:inset-y-0 sm:right-auto sm:left-0 sm:w-(--rail) sm:flex-col sm:gap-0 sm:overflow-y-auto sm:border-r sm:border-black/50 sm:pl-[env(safe-area-inset-left)]', card && 'max-sm:hidden')}>{/* na telefonie prześwitywałby przez okienko zadania */}
       <div className="flex h-16 grow rounded-full p-1 max-sm:glass sm:contents">
@@ -52,7 +54,7 @@ function Tabs() {
           </Link>
         ))}
       </div>
-      <Link href="/add" aria-label="Dodaj zadanie" title="Dodaj zadanie" className="grid size-16 place-items-center rounded-full text-white max-sm:glass hover:text-pink sm:order-first sm:mx-auto sm:my-5 sm:size-13 sm:shrink-0 sm:rounded-none sm:bg-[#f584ae] sm:text-[#1b1a24] sm:hover:bg-white sm:hover:text-[#1b1a24]"><Icon name="plus" size={26} /></Link>
+      <Link href="/add" replace={!!card} aria-label="Dodaj zadanie" title="Dodaj zadanie" className="grid size-16 place-items-center rounded-full text-white max-sm:glass hover:text-pink sm:order-first sm:mx-auto sm:my-5 sm:size-13 sm:shrink-0 sm:rounded-none sm:bg-[#f584ae] sm:text-[#1b1a24] sm:hover:bg-white sm:hover:text-[#1b1a24]"><Icon name="plus" size={26} /></Link>
       <Link href="/people/account" aria-label="Twój profil" title="Twój profil" className="mx-auto mt-auto mb-5 hover:brightness-110 max-sm:hidden"><Face text={myBadge(state)} size={44} /></Link>
     </nav>
   )
@@ -92,7 +94,7 @@ function Dialog() {
         <div className="flex flex-col gap-3 px-5 pt-6">
           <h2 id="pytanie" className="font-gta text-[27px] leading-[1.1] font-semibold tracking-[.02em] text-balance break-words text-white uppercase">{asked.title}</h2>
           {asked.text && <p className="text-[17px] break-words whitespace-pre-line">{asked.text}</p>}
-          {asked.input && <input ref={typed} autoFocus inputMode="decimal" maxLength={12} aria-label={asked.input} placeholder={asked.input} className="h-12 border border-white/40 bg-black/20 px-4 focus:border-[#f584ae]" />}
+          {asked.input && <input ref={typed} autoFocus inputMode="decimal" maxLength={12} aria-label={asked.input} placeholder={asked.input} enterKeyHint="done" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); pick(asked.choices[0]) } }} className="h-12 border border-white/40 bg-black/20 px-4 focus:border-[#f584ae]" />}
           <div className="-mx-5 mt-2 grid grid-cols-2 gap-2 border-t border-white/15 bg-[#232331] px-5 py-4 text-[17px] font-semibold *:min-h-12 *:px-3 *:py-2 *:transition *:active:scale-[.97]">
             {asked.choices.map((choice) => (
               <button key={choice.label} type="button" onClick={() => pick(choice)} className={cx(choice.kind === 'main' ? 'bg-pink text-onpink hover:brightness-105' : 'bg-card hover:brightness-125', choice.kind === 'danger' && 'text-[#ff7a72]', asked.choices.length > 2 && 'col-span-2')}>{choice.label}</button>

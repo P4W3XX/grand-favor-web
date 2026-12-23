@@ -117,6 +117,8 @@ export function watchAccount() {
       const back = new URLSearchParams(`${window.location.search.slice(1)}&${window.location.hash.slice(1)}`)
       if (window.location.pathname !== '/' || !(back.has('code') || back.has('error'))) return
       window.history.replaceState(null, '', '/')
+      if (back.get('error_code') === 'otp_expired') return tell('Ten link już nie działa', 'Jeśli e-mail jest już potwierdzony, po prostu się zaloguj.')
+      if (back.has('code')) return tell('Zaloguj się', 'Jeśli właśnie potwierdzasz e-mail, to już się udało. Wpisz teraz swój e-mail i hasło.') // link z wiadomości otwarty w innej przeglądarce niż ta, w której powstało konto
       tell('Nie udało się zalogować przez Google', 'Spróbuj jeszcze raz albo użyj e-maila i hasła.')
     })
   })
@@ -128,6 +130,7 @@ export function watchAccount() {
 const REASONS: Record<string, string> = {
   invalid_credentials: 'Zły e-mail albo hasło. Jeśli to konto było już otwierane przez Google, zaloguj się przez Google.', user_already_exists: 'Na ten e-mail jest już konto. Zaloguj się.', email_exists: 'Na ten e-mail jest już konto. Zaloguj się.',
   weak_password: 'To hasło jest za proste. Wymyśl dłuższe.', email_address_invalid: 'Ten adres e-mail nie działa.', over_request_rate_limit: 'Za dużo prób. Poczekaj chwilę.', email_not_confirmed: 'Najpierw kliknij link w wiadomości na e-mailu.',
+  email_address_not_authorized: 'Na ten adres nie możemy teraz wysłać potwierdzenia. Użyj przycisku „Kontynuuj z Google”.', over_email_send_rate_limit: 'Nie możemy teraz wysłać więcej wiadomości. Spróbuj za godzinę albo użyj przycisku „Kontynuuj z Google”.',
 }
 const reason = (error: { code?: string }) => REASONS[error.code ?? ''] ?? 'Coś poszło nie tak. Sprawdź internet i spróbuj jeszcze raz.'
 
@@ -145,8 +148,9 @@ export async function signUp(email: string, password: string, profile: Profile) 
   const free = await cloud!.rpc('nick_free', { p_nick: nick })
   if (free.error) return reason({})
   if (!free.data) return TAKEN
-  const { data, error } = await cloud!.auth.signUp({ email, password, options: { data: profile } })
+  const { data, error } = await cloud!.auth.signUp({ email, password, options: { data: profile, emailRedirectTo: `${window.location.origin}/` } })
   if (error) return reason(error)
+  if (data.user?.identities?.length === 0) return REASONS.email_exists // przy potwierdzaniu e-maila Supabase nie zgłasza tego jako błąd
   return data.session ? undefined : 'Konto czeka na potwierdzenie. Kliknij link w wiadomości na e-mailu, a potem się zaloguj.'
 }
 /** Przechodzi na stronę Google. Zwraca, co poszło nie tak, albo nic. */

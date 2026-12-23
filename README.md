@@ -1,3 +1,5 @@
+<img src="docs/ikona.webp" width="112" alt="Ikonka apki: różowa pinezka z sercem na nocnej mapie">
+
 # Grand Favor
 
 **Zwykłe sprawy jak misje w Leonidzie.** Mama prosi o kwiaty, Lucia o kolację przy plaży, a ekipa organizuje grilla. Każda prośba ma pinezkę na prawdziwej mapie, a wygląd jest inspirowany GTA 6.
@@ -63,6 +65,17 @@ Wykonane zadania zostają na liście i na mapie.
   <img src="docs/telefon-sklepy.webp" width="24%" alt="Zadanie podzielone na sklepy na telefonie">
   <img src="docs/telefon-lista.webp" width="24%" alt="Lista zadań na telefonie">
 </p>
+
+## Wkrótce: iOS i Android
+
+Niedługo pojawi się apka na iPhone'a i Androida. Będzie mieć to, co wersja webowa, i do tego rzeczy, których na stronie nie ma:
+
+- **Powiadomienia:** ktoś zleci zadanie albo je skończy, a telefon da znać, nawet gdy apka jest zamknięta.
+- **Przypomnienia w pobliżu:** przechodzisz obok sklepu z listy, a telefon przypomina, co tam kupić.
+- **Przypomnienia o godzinie:** wybierasz dzień i porę, a misja sama się odezwie.
+- **Wibracje:** krótki sygnał, gdy odhaczasz rzecz z listy albo kończysz zadanie.
+
+Do tego czasu wersja webowa działa też w przeglądarce na telefonie.
 
 ## Pierwsza misja
 

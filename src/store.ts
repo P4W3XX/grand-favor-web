@@ -63,6 +63,7 @@ export const openAccount = () => {
 export const closeAccount = () => {
   if (key() === GUEST) return
   localStorage.removeItem(ACCOUNT)
+  localStorage.removeItem(`${ACCOUNT}-uszkodzone`)
   reload()
 }
 export const clearGuest = () => localStorage.removeItem(GUEST)

@@ -44,7 +44,9 @@ export async function pull() {
 }
 
 /** Kolejka, żeby zmiany docierały po kolei. shortcut: bez internetu zmiana się cofa, kolejka na dysku gdy strona ma działać offline */
-function enqueue(job: () => Promise<unknown>, failed: (error: { code?: string }) => void = () => tell('Nie udało się zapisać na serwerze', 'Sprawdź internet i spróbuj jeszcze raz. Ostatnia zmiana mogła się cofnąć.')) {
+function enqueue(job: () => Promise<unknown>, failed: (error: { message?: string }) => void = (error) => error.message === 'limit'
+  ? tell('Za dużo na jednym koncie', 'Możesz mieć do 500 zadań i 500 osób. Usuń stare i spróbuj jeszcze raz.')
+  : tell('Nie udało się zapisać na serwerze', 'Sprawdź internet i spróbuj jeszcze raz. Ostatnia zmiana mogła się cofnąć.')) {
   waiting++
   queue = queue.then(job).catch(failed).finally(() => { if (!--waiting) pull() })
   return queue
@@ -124,7 +126,7 @@ export function watchAccount() {
 }
 
 const REASONS: Record<string, string> = {
-  invalid_credentials: 'Zły e-mail albo hasło.', user_already_exists: 'Na ten e-mail jest już konto. Zaloguj się.', email_exists: 'Na ten e-mail jest już konto. Zaloguj się.',
+  invalid_credentials: 'Zły e-mail albo hasło. Jeśli to konto było już otwierane przez Google, zaloguj się przez Google.', user_already_exists: 'Na ten e-mail jest już konto. Zaloguj się.', email_exists: 'Na ten e-mail jest już konto. Zaloguj się.',
   weak_password: 'To hasło jest za proste. Wymyśl dłuższe.', email_address_invalid: 'Ten adres e-mail nie działa.', over_request_rate_limit: 'Za dużo prób. Poczekaj chwilę.', email_not_confirmed: 'Najpierw kliknij link w wiadomości na e-mailu.',
 }
 const reason = (error: { code?: string }) => REASONS[error.code ?? ''] ?? 'Coś poszło nie tak. Sprawdź internet i spróbuj jeszcze raz.'
@@ -194,7 +196,7 @@ export const finishLink = async (link: string): Promise<boolean> => (await ok(cl
 export async function invite(nick: string, relation: Relation) {
   const { error } = await cloud!.rpc('invite', { p_nick: nick, p_relation: relation })
   if (!error) return void pull()
-  return { nobody: 'Nikt nie ma takiego nicku.', self: 'To Twój własny nick.', already: 'Ta osoba jest już u Ciebie na liście.' }[error.message] ?? reason({})
+  return { nobody: 'Nikt nie ma takiego nicku.', self: 'To Twój własny nick.', already: 'Ta osoba jest już u Ciebie na liście.', limit: 'Za dużo zaproszeń czeka na zgodę. Cofnij któreś i spróbuj jeszcze raz.' }[error.message] ?? reason({})
 }
 export const accept = (id: string, relation: Relation) => {
   keep({ ...getState(), people: getState().people.map((p) => (p.id === id ? { ...p, relation, status: undefined } : p)) })

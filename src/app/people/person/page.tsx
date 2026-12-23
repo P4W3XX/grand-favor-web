@@ -36,9 +36,9 @@ function Details({ person }: { person: Person }) {
         <h2 className="max-w-full font-head text-[44px] leading-none break-words">{person.name}</h2>
       </div>
       {person.relation !== 'friend' && !person.status && <Bond hearts={person.hearts} />}
-      {person.user && <Section title="Konto">
+      {person.nick && <Section title="Konto">
         {person.real && <Row><span className="shrink-0 text-dim">Imię i nazwisko</span><span className="min-w-0 grow py-2 text-right break-words">{person.real}</span></Row>}
-        {person.nick && <Row><span className="shrink-0 text-dim">Nick</span><span className="min-w-0 grow truncate text-right">@{person.nick}</span></Row>}
+        <Row><span className="shrink-0 text-dim">Nick</span><span className="min-w-0 grow truncate text-right">@{person.nick}</span></Row>
       </Section>}
       <form onSubmit={save}>
         <Section title="Twoja nazwa" footer={person.user ? 'Tak ta osoba nazywa się u Ciebie. Ona tego nie zobaczy. Puste pole przywraca nazwę z konta.' : 'Ta osoba nie ma konta, więc nazywa się tak, jak ją zapiszesz.'}>

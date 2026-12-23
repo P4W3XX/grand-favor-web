@@ -17,7 +17,7 @@ npm run icons   # ikonki Phosphor do src/icons.ts
 2. SQL Editor: wklej i uruchom po kolei pliki z `supabase/migrations`, każdy tylko raz.
 3. Authentication, Sign In / Providers, Email: wyłącz „Confirm email”. Wbudowana poczta wysyła tylko do osób z zespołu, więc bez własnej poczty (SMTP) nikt inny nie potwierdzi konta.
 4. Connect: skopiuj adres projektu i klucz „publishable” do `.env.local`, potem uruchom stronę ponownie.
-5. Logowanie przez Google (można pominąć): w Google Auth Platform zrób klienta „Web application” z adresem zwrotnym `https://<projekt>.supabase.co/auth/v1/callback`, wklej jego Client ID i Secret w Supabase (Authentication, Sign In / Providers, Google), a w Authentication, URL Configuration dopisz adres strony do Redirect URLs, np. `http://localhost:3210/**`.
+5. Logowanie przez Google (można pominąć): w Google Auth Platform zrób klienta „Web application” z adresem zwrotnym `https://<projekt>.supabase.co/auth/v1/callback`, wklej jego Client ID i Secret w Supabase (Authentication, Sign In / Providers, Google), a w Authentication, URL Configuration dopisz adres strony do Redirect URLs, np. `http://localhost:3210/**`. Pierwsze wejście przez Google wyłącza hasło konta z tym samym e-mailem, bo bez potwierdzania e-maila mógł je ustawić ktoś obcy.
 
 Osoba bez konta dostaje link `/link?k=…` do jednego zadania (`src/LinkTask.tsx`). U innych otworzy się dopiero, gdy strona będzie w internecie.
 

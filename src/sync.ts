@@ -34,7 +34,8 @@ export const linkedFrom = (row: { data: Record<string, unknown>; from: string; e
 export function stateFrom(me: string, profiles: ProfileRow[], contacts: ContactRow[], tasks: TaskRow[], history?: HistoryRow[]): Pick<State, 'people' | 'tasks' | 'profile' | 'history'> & { news: News[] } {
   const known = (id: string | null) => profiles.find((p) => p.id === id)
   const people = contacts.map(({ id, friend, name, relation, hearts, status }): Person => {
-    const them = known(friend), real = them && { real: `${them.first} ${them.last}`.trim(), nick: them.nick }
+    // do zgody baza nie pokazuje profilu, a zaproszenie ma w nazwie sam nick
+    const them = known(friend) ?? (status === 'sent' && name.startsWith('@') ? { first: '', last: '', nick: name.slice(1), emoji: '' } : undefined), real = them && { real: `${them.first} ${them.last}`.trim(), nick: them.nick }
     return {
       id, relation, hearts, name: name || accountName(real ?? {}),
       ...(friend && { user: friend }), ...real, ...(them?.emoji && { emoji: them.emoji }), ...(status !== 'accepted' && { status }),

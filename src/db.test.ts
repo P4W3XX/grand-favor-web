@@ -12,7 +12,9 @@ async function database() {
   await db.exec(`
     create role anon; create role authenticated;
     create schema auth; create schema realtime; grant usage on schema public, auth, realtime to anon, authenticated;
-    create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+    create table auth.users (id uuid primary key, raw_user_meta_data jsonb, encrypted_password text);
+    create table auth.identities (user_id uuid, provider text); create table auth.sessions (user_id uuid);
+    alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     create table realtime.messages (topic text, extension text, event text, private boolean);
     alter table realtime.messages enable row level security; grant select on realtime.messages to authenticated;
@@ -217,4 +219,51 @@ test('baza: link pokazuje jedno zadanie i pozwala je tylko zrobić', async () =>
   assert.equal(await open(next), null)
   assert.deepEqual(await as(ANIA, `select state, news_by from tasks where id = 't'`), [{ state: 'done', news_by: null }])
   assert.deepEqual(await as(ANIA, `select hearts from contacts where id = 'tata'`), [{ hearts: 1 }])
+})
+
+test('baza: samo zaproszenie nie zdradza imienia i nazwiska', async () => {
+  const { db, as } = await database()
+  await db.query(`update profiles set first = 'Bartosz', last = 'Tajny' where id = $1`, [BARTEK])
+  const sees = () => as(ANIA, `select first, last from profiles where id = $1`, [BARTEK])
+  const name = async () => (await as<{ name: string }>(ANIA, 'select name from contacts'))[0].name
+  await as(ANIA, `select invite('bartek', 'friend')`)
+  assert.deepEqual(await sees(), [])
+  assert.equal(await name(), '@bartek')
+  assert.equal((await as(BARTEK, `select from profiles where id = $1`, [ANIA])).length, 1) // zaproszony widzi, kto pyta
+  await as(BARTEK, `select accept(id, 'friend') from contacts`)
+  assert.deepEqual(await sees(), [{ first: 'Bartosz', last: 'Tajny' }])
+  assert.equal(await name(), '')
+})
+
+test('baza: obcy nie zapcha bazy', async () => {
+  const { db, as, save } = await database()
+  const fill = (sql: string) => as(OBCY, `${sql} from generate_series(1, 500) g`)
+  await fill(`select save_task('q' || g, null, '{"title": "x"}')`)
+  await assert.rejects(save(OBCY, 'za-duzo', null, list()), /limit/)
+  await save(OBCY, 'q1', { title: 'x' }, { title: 'nowy' }) // zmieniać dalej można
+  await save(ANIA, 't', null, list()) // i nie szkodzi to innym
+  await fill(`insert into contacts (owner, id) select '${OBCY}', g`)
+  await assert.rejects(as(OBCY, `insert into contacts (owner, id) values ('${OBCY}', 'x')`), /limit/)
+  await as(OBCY, `delete from contacts`)
+  await db.exec(`insert into auth.users select gen_random_uuid(), jsonb_build_object('nick', 'ofiara' || g) from generate_series(1, 51) g`)
+  await as(OBCY, `select invite('ofiara' || g, 'friend') from generate_series(1, 50) g`)
+  await assert.rejects(as(OBCY, `select invite('ofiara51', 'friend')`), /limit/)
+
+  const same = (n: number) => JSON.stringify(Array(n).fill({ id: 'x' }))
+  assert.equal((await db.query<{ n: number }>('select jsonb_array_length(merge_list($1, $2, $3)) n', [same(60), same(60), same(61)])).rows[0].n, 60)
+  await as(OBCY, `select end_task('q' || g, true) from generate_series(2, 250) g`)
+  assert.equal((await as(OBCY, 'select from history')).length, 200)
+  await save(ANIA, 'dlugi', null, { title: 'x'.repeat(50000), icon: 'y'.repeat(5000), at: Array(900).fill(1), big: 'z'.repeat(900) })
+  await as(ANIA, `select end_task('dlugi', true)`)
+  assert.deepEqual((await as(ANIA, 'select data from history')), [{ data: { title: 'x'.repeat(60), icon: 'y'.repeat(60) } }])
+})
+
+test('baza: konto założone na cudzy e-mail przejmuje właściciel z Google', async () => {
+  const { db } = await database()
+  await db.exec(`update auth.users set encrypted_password = 'hasło'; insert into auth.sessions select id from auth.users`)
+  const link = (id: string, provider: string) => db.query('insert into auth.identities values ($1, $2)', [id, provider])
+  await link(BARTEK, 'email')
+  await link(ANIA, 'google')
+  assert.deepEqual((await db.query('select u.encrypted_password p, s.user_id is not null s from auth.users u left join auth.sessions s on s.user_id = u.id order by u.id')).rows,
+    [{ p: null, s: false }, { p: 'hasło', s: true }, { p: 'hasło', s: true }])
 })

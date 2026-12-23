@@ -1,0 +1,45 @@
+'use client'
+import type { ReactNode } from 'react'
+import { amount, parseAmount, steps, type Goal, type Item } from './logic'
+import { ask, tell } from './store'
+import { Bar, Button, cx, Icon } from './ui'
+
+// Kawałki okienka zadania, wspólne dla właściciela i osoby z linkiem.
+export const HEAD = 'font-gta font-semibold uppercase tracking-[.02em]'
+/** Wiersz z podpisem po lewej i wartością po prawej. */
+export const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div className="flex items-baseline justify-between gap-4 border-b border-white/20 py-1.5 last:border-0"><dt className={cx(HEAD, 'text-xl')}>{name}</dt><dd className={cx(HEAD, 'min-w-0 truncate text-right text-xl text-[#f584ae]')}>{children}</dd></div>
+export const Fan = ({ name }: { name: string }) => <p className="flex items-center gap-2"><span className="flex items-center text-[#f0588f]"><b className="text-base">+</b><Icon name="heart" size={22} /></span>{name} to doceni</p>
+
+/** Rzecz do odhaczenia. children: przycisk po prawej */
+export const Check = ({ item, onChange, children }: { item: Item; onChange: () => void; children?: ReactNode }) => (
+  <div className="flex items-center border-b border-white/20 hover:bg-white/5">
+    <label className="flex min-h-12 min-w-0 grow cursor-pointer items-center gap-3 py-2 has-focus-visible:bg-white/10">
+      <input type="checkbox" checked={item.done} onChange={onChange} className="sr-only" />
+      <span className="grid size-6.5 shrink-0 place-items-center border border-white/60 bg-black/20">{item.done && <Icon name="check" size={18} />}</span>
+      <span className={cx('min-w-0 break-words', item.done && 'text-dim line-through')}>{item.text}</span>
+    </label>
+    {children}
+  </div>
+)
+
+export function Progress({ goal, add }: { goal: Goal; add: (by: number) => void }) {
+  const reached = goal.now >= goal.target
+  const run = (sign: number) => (typed: string) => {
+    const value = parseAmount(typed)
+    if (value) add(sign * value)
+    else tell('Wpisz liczbę', 'Na przykład 50 albo 12,50.')
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <p role="progressbar" aria-label="Postęp" aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={Math.min(goal.now, goal.target)} aria-valuetext={`${amount(goal.now)} z ${amount(goal.target, goal.unit)}`} className="flex flex-wrap items-baseline gap-2">
+        <span className={cx(HEAD, 'text-[31px] leading-none')}>{amount(goal.now, goal.unit)}</span>
+        <span className={cx('text-[15px]', reached ? 'text-pink' : 'text-dim')}>{reached ? `Cel ${amount(goal.target, goal.unit)} osiągnięty` : `z ${amount(goal.target, goal.unit)}`}</span>
+      </p>
+      <Bar goal={goal} className="h-3 rounded-none! border border-[#1b1a24]" />
+      <div className="mt-1 flex flex-wrap gap-2">
+        {steps(goal.target).map((step) => <Button key={step} title={`+${amount(step)}`} onClick={() => add(step)} />)}
+        <Button title="Inna ilość" onClick={() => ask({ title: 'Ile dodać albo odjąć?', input: goal.unit || 'Ilość', cancel: 'Anuluj', choices: [{ label: 'Dodaj', kind: 'main', run: run(1) }, { label: 'Odejmij', run: run(-1) }] })} />
+      </div>
+    </div>
+  )
+}

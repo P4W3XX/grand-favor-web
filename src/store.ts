@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { tr } from './lang'
 import { bond, completeTask, profileOf, restore, type LngLat, type Profile, type State, type Task } from './logic'
 
 /** Bez konta dane są tylko w tej przeglądarce. Z kontem prawdziwe są na serwerze, a tu leży kopia, żeby strona otwierała się od razu. */
@@ -50,7 +51,7 @@ export const keep = (next: State) => {
   try {
     localStorage.setItem(key(), JSON.stringify({ ...app.get(), me: undefined })) // lokalizacji nie zapisujemy
   } catch {
-    if (key() === GUEST) tell('Nie udało się zapisać', 'Przeglądarka blokuje zapisywanie danych albo skończyło się miejsce. Po zamknięciu strony ta zmiana zniknie.')
+    if (key() === GUEST) tell(tr('Nie udało się zapisać'), tr('Przeglądarka blokuje zapisywanie danych albo skończyło się miejsce. Po zamknięciu strony ta zmiana zniknie.'))
   }
 }
 /** Dane bez konta, żeby przenieść je na konto. */

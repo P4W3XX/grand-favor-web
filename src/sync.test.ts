@@ -15,7 +15,7 @@ test('serwer: cudze zadanie robię ja, a bliska osoba je doceni', () => {
     row('zrobione', 'ja', { state: 'done', news_by: 'mama' }), row('odrzucone', 'ja', { state: 'refused', news_by: 'kolega' }),
     row('z-linku', 'ja', { state: 'done', data: { title: 'z-linku', doer: 'b' } }),
   ])
-  assert.deepEqual(people.map((p) => [p.name, p.status]), [['Ewa', undefined], ['@kol', undefined], ['Bez konta', undefined], ['Ktoś', 'received']])
+  assert.deepEqual(people.map((p) => [p.name, p.status]), [['Ewa', undefined], ['@kol', undefined], ['Bez konta', undefined], ['Someone', 'received']])
   assert.deepEqual(tasks.map((t) => [t.id, t.doer, t.fan, t.from]), [['od-mamy', null, 'm', 'm'], ['od-kolegi', null, null, 'k'], ['odrzucone', null, null, undefined]])
   assert.deepEqual(tasks.map((t) => t.fresh), [true, undefined, undefined])
   assert.deepEqual(news.map((n) => [n.kind, n.who, n.title]), [['new', 'Ewa', 'Mleko'], ['done', 'Ewa', 'zrobione'], ['refused', '@kol', 'odrzucone'], ['done', 'Bez konta', 'z-linku']])
@@ -39,7 +39,7 @@ test('serwer: historia z bazy zastępuje tę z przeglądarki, a jej brak nic nie
 
 test('serwer: popsute zadanie od kogoś nie psuje strony', () => {
   const bad = taskFrom('x', { title: 5, at: [999, 'a'], items: [null, { id: 1 }, { id: 'a', text: {}, done: 'tak' }], shops: [{ id: 's', name: 'Bez miejsca' }], goal: { target: -1 }, icon: 'toString' })
-  assert.deepEqual(bad, { ...task('x', { title: 'Zadanie' }), items: [{ id: 'a', text: '', done: false }], shops: [] })
+  assert.deepEqual(bad, { ...task('x', { title: 'Task' }), items: [{ id: 'a', text: '', done: false }], shops: [] })
   const good = task('y', { at: [21, 52], items: [{ id: 'a', text: 'Mleko', done: true, shop: 's' }], shops: [{ id: 's', name: 'Sklep', at: [21, 52] }], goal: { now: 1, target: 5, unit: 'zł' }, big: true, icon: 'cart.fill' })
   const { id, ...data } = good
   assert.deepEqual(taskFrom(id, JSON.parse(JSON.stringify(data))), good)
@@ -72,7 +72,7 @@ test('serwer: grupa, jej zadania i to, kto je dodał albo zrobił', () => {
     row('od-zosi', 'zosia', { group_id: 'g', seen_by: ['zosia'] }), row('moje', 'ja', { group_id: 'g', seen_by: ['ja'] }), row('po-kims', 'x', { owner: null, group_id: 'g', seen_by: ['ja'] }), row('nieznana', 'mama', { group_id: 'inna' }),
   ], [{ id: 'h', data: { title: 'Śmieci', group: { id: 'g', name: 'Dom' }, by: 'mama' }, done_at: '2026-12-23T10:00:00Z', news: true }, { id: 'h2', data: { title: 'Pranie', group: { id: 'g', name: 'Dom' }, by: 'ja' }, done_at: '2026-12-23T10:00:00Z', news: false }],
   [{ id: 'g', name: 'Dom' }, { id: 'z', name: 'Praca' }], [member('g', 'obca', 'invited', 'mama'), member('g', 'ja', 'member', 'mama'), member('g', 'zosia', 'member'), member('g', 'mama', 'owner'), member('z', 'ja', 'invited', 'mama')])
-  assert.deepEqual(state.groups!.map((g) => [g.name, g.by, g.members.map((m) => m.name)]), [['Dom', undefined, ['Mama', 'Ty', 'Zosia', 'Zaproszona osoba']], ['Praca', 'Mama', ['Ty']]])
+  assert.deepEqual(state.groups!.map((g) => [g.name, g.by, g.members.map((m) => m.name)]), [['Dom', undefined, ['Mama', 'You', 'Zosia', 'Invited person']], ['Praca', 'Mama', ['You']]])
   assert.deepEqual(state.tasks.map((t) => [t.id, t.group?.name, t.by, t.fresh]), [['od-zosi', 'Dom', 'Zosia', true], ['moje', 'Dom', undefined, undefined], ['po-kims', 'Dom', undefined, undefined]])
   assert.deepEqual(state.news, [{ id: 'h', kind: 'done', who: 'Mama', title: 'Śmieci' }])
   assert.deepEqual(state.history!.map((p) => [p.group?.name, p.by]), [['Dom', 'Mama'], ['Dom', undefined]])

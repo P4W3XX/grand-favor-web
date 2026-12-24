@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { tr } from './lang'
 import { allDone, amount, count, parseAmount, steps, type Goal, type Item, type Shop } from './logic'
 import { ask, tell } from './store'
 import { Bar, Button, Crew, cx, Icon, RouteLink, Sign } from './ui'
@@ -11,12 +12,12 @@ export const Head = ({ sign, group, title, close }: { sign: string; group?: bool
   <header className="flex shrink-0 items-center gap-3 px-5 pt-5 pb-3">
     <span aria-hidden className={cx(HEAD, 'relative grid size-13 shrink-0 place-items-center border border-[#f9b3cd] bg-[#c65583] text-[28px] leading-none text-white')}><Sign text={sign} className="size-full" />{group && <Crew />}</span>
     <h1 className={cx(HEAD, 'min-w-0 grow text-[31px] leading-none break-words text-white')}>{title}</h1>
-    {close && <button type="button" aria-label="Zamknij" title="Zamknij" onClick={close} className="-mt-3 -mr-3 grid size-11 shrink-0 place-items-center self-start text-white/60 hover:text-white"><Icon name="close" size={18} /></button>}
+    {close && <button type="button" aria-label={tr('Zamknij')} title={tr('Zamknij')} onClick={close} className="-mt-3 -mr-3 grid size-11 shrink-0 place-items-center self-start text-white/60 hover:text-white"><Icon name="close" size={18} /></button>}
   </header>
 )
 /** Wiersz z podpisem po lewej i wartością po prawej. */
 export const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div className="flex items-baseline justify-between gap-4 border-b border-white/20 py-1.5 last:border-0"><dt className={cx(HEAD, 'text-xl')}>{name}</dt><dd className={cx(HEAD, 'min-w-0 truncate text-right text-xl text-[#f584ae]')}>{children}</dd></div>
-export const Fan = ({ name }: { name: string }) => <p className="flex items-center gap-2"><span className="flex items-center text-[#f0588f]"><b className="text-base">+</b><Icon name="heart" size={22} /></span>{name} to doceni</p>
+export const Fan = ({ name }: { name: string }) => <p className="flex items-center gap-2"><span className="flex items-center text-[#f0588f]"><b className="text-base">+</b><Icon name="heart" size={22} /></span>{name} {tr('to doceni')}</p>
 
 /** Szare tło listy, a w nim wiersze. */
 export const List = ({ children }: { children: ReactNode }) => <div className="divide-y divide-white/15 bg-white/5">{children}</div>
@@ -46,8 +47,8 @@ export function ShopPart({ shop, items, focus, far, edit, children }: { shop: Sh
           <span className="min-w-0"><span className={cx(HEAD, 'block truncate text-xl leading-6')}>{shop.name}</span><span className="block text-[15px] text-dim">{[items.length > 0 && count(items), far].filter(Boolean).join(' · ')}</span></span>
           <Icon name="next" size={14} className={cx('text-dim transition-transform', open && 'rotate-90')} />
         </button>
-        {edit && <button type="button" aria-label={`Zmień sklep: ${shop.name}`} title="Zmień sklep" onClick={edit} className="grid size-11 shrink-0 place-items-center text-dim hover:text-text"><Icon name="edit" /></button>}
-        <RouteLink title={`Wyznacz cel: ${shop.name}`} icon="route" iconOnly at={shop.at} />
+        {edit && <button type="button" aria-label={tr('Zmień sklep: {0}', shop.name)} title={tr('Zmień sklep')} onClick={edit} className="grid size-11 shrink-0 place-items-center text-dim hover:text-text"><Icon name="edit" /></button>}
+        <RouteLink title={tr('Wyznacz cel: {0}', shop.name)} icon="route" iconOnly at={shop.at} />
       </div>
       {open && children}
     </List>
@@ -59,18 +60,18 @@ export function Progress({ goal, add }: { goal: Goal; add: (by: number) => void 
   const run = (sign: number) => (typed: string) => {
     const value = parseAmount(typed)
     if (value) add(sign * value)
-    else tell('Wpisz liczbę', 'Na przykład 50 albo 12,50.')
+    else tell(tr('Wpisz liczbę'), tr('Na przykład 50 albo 12,50.'))
   }
   return (
     <div className="flex flex-col gap-2">
-      <p role="progressbar" aria-label="Postęp" aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={Math.min(goal.now, goal.target)} aria-valuetext={`${amount(goal.now)} z ${amount(goal.target, goal.unit)}`} className="flex flex-wrap items-baseline gap-2">
+      <p role="progressbar" aria-label={tr('Postęp')} aria-valuemin={0} aria-valuemax={goal.target} aria-valuenow={Math.min(goal.now, goal.target)} aria-valuetext={tr('{0} z {1}', amount(goal.now), amount(goal.target, goal.unit))} className="flex flex-wrap items-baseline gap-2">
         <span className={cx(HEAD, 'text-[31px] leading-none')}>{amount(goal.now, goal.unit)}</span>
-        <span className={cx('text-[15px]', reached ? 'text-pink' : 'text-dim')}>{reached ? `Cel ${amount(goal.target, goal.unit)} osiągnięty` : `z ${amount(goal.target, goal.unit)}`}</span>
+        <span className={cx('text-[15px]', reached ? 'text-pink' : 'text-dim')}>{reached ? tr('Cel {0} osiągnięty', amount(goal.target, goal.unit)) : tr('z {0}', amount(goal.target, goal.unit))}</span>
       </p>
       <Bar goal={goal} className="h-3 rounded-none! border border-[#1b1a24]" />
       <div className="mt-1 flex flex-wrap gap-2">
         {steps(goal.target).map((step) => <Button key={step} title={`+${amount(step)}`} onClick={() => add(step)} />)}
-        <Button title="Inna ilość" onClick={() => ask({ title: 'Ile dodać albo odjąć?', input: goal.unit || 'Ilość', cancel: 'Anuluj', choices: [{ label: 'Dodaj', kind: 'main', run: run(1) }, { label: 'Odejmij', run: run(-1) }] })} />
+        <Button title={tr('Inna ilość')} onClick={() => ask({ title: tr('Ile dodać albo odjąć?'), input: goal.unit || tr('Ilość'), cancel: tr('Anuluj'), choices: [{ label: tr('Dodaj'), kind: 'main', run: run(1) }, { label: tr('Odejmij'), run: run(-1) }] })} />
       </div>
     </div>
   )

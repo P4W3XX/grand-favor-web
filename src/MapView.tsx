@@ -1,7 +1,8 @@
 'use client'
-import type { Map, PointLike } from 'maplibre-gl'
+import type { LngLatLike, Map, PointLike } from 'maplibre-gl'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Fragment, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { lang, tr } from './lang'
 import { allDone, branches, count, distance, fit, inShop, type LngLat, type Shop, type Task } from './logic'
 import { MapCanvas, MapMark } from './MapCanvas'
 import { mapStyle, NAMES_FROM, type NearName } from './mapStyle'
@@ -13,7 +14,7 @@ const NIGHT = '(prefers-color-scheme: dark)'
 export const useDark = () => useSyncExternalStore((change) => { const query = matchMedia(NIGHT); query.addEventListener('change', change); return () => query.removeEventListener('change', change) }, () => matchMedia(NIGHT).matches)
 const RING = 34 // promień celownika na ekranie
 const CITY = 10 // od tego zbliżenia widać miasto, a nie cały kraj
-const nameOf = (names: Record<string, unknown>) => String(names['name:pl'] ?? names['name:latin'] ?? names.name)
+const nameOf = (names: Record<string, unknown>) => String(names[`name:${lang}`] ?? names['name:latin'] ?? names.name)
 const GPS = { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
 /** Pyta o lokalizację. Zapamiętanej odmowy (blocked) strona nie może cofnąć, trzeba to zrobić w przeglądarce. */
 const whereAmI = () => new Promise<LngLat>((found, fail) => {
@@ -63,15 +64,19 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
   const [asked, setAsked] = useState(0)
   const clear = useRef<HTMLDivElement>(null)
   const settled = useRef(false) // mapa skacze do użytkownika tylko raz, potem nie wyrywa mu się z ręki
+  const target = useRef<{ center: LngLatLike; zoom: number }>(undefined) // dokąd mapa właśnie jedzie
 
   // Panel zasłania część ekranu, więc środkiem mapy jest środek tego, co widać obok niego.
   const padding = () => {
     const { top, right, bottom, left } = clear.current!.getBoundingClientRect()
     return { top, left, right: window.innerWidth - right, bottom: window.innerHeight - bottom }
   }
-  const move = (center: LngLat | null, { min = 0, zoom, tilt = is3d }: { min?: number; zoom?: number; tilt?: boolean } = {}) => map.easeTo({
-    center: center ?? map.getCenter(), zoom: zoom ?? Math.max(map.getZoom(), min), pitch: tilt ? 58 : 0, bearing: tilt ? -18 : 0, padding: padding(),
-  })
+  /** Bez `center` mapa zostaje w miejscu, a gdy właśnie gdzieś jedzie, to tam dojeżdża. */
+  const move = (center: LngLat | null, { min = 0, zoom, tilt = is3d }: { min?: number; zoom?: number; tilt?: boolean } = {}) => {
+    const next = { center: center ?? target.current?.center ?? map.getCenter(), zoom: zoom ?? Math.max(target.current?.zoom ?? map.getZoom(), min) }
+    map.easeTo({ ...next, pitch: tilt ? 58 : 0, bearing: tilt ? -18 : 0, padding: padding() })
+    target.current = next // dopiero tutaj, bo easeTo kończy poprzedni ruch
+  }
 
   /** Mapa tak, żeby było widać wszystkie te miejsca. */
   const frame = (places: LngLat[]) => {
@@ -89,7 +94,7 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
   }
 
   const show = useEffectEvent(() => {
-    if (path === '/add' && !task && !params.get('place') && map.getZoom() < CITY) setParams({ place: 'no' }) // inaczej nowe zadanie trafiałoby na środek kraju
+    if (path === '/add' && !task && !params.get('place') && (target.current?.zoom ?? map.getZoom()) < CITY) setParams({ place: 'no' }) // inaczej nowe zadanie trafiałoby na środek kraju
     const places = selected ? placesOf(task ?? selected) : window.innerWidth >= 768 ? history.flatMap((t) => (t.at ? [t.at] : [])) : [] // na telefonie lista zasłania całą mapę
     if (places.length) return frame(places)
     move((aiming && (path === '/shop' ? task?.shops?.find((s) => s.id === shopId)?.at : task?.at ?? parseAt(params.get('at')))) || null)
@@ -111,7 +116,7 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
 
   const found = useEffectEvent((me: LngLat) => {
     setMe(me)
-    if (!settled.current && !selected && !aiming) move(me, { min: 13 })
+    if (!settled.current && !selected && (!aiming || map.getZoom() < CITY)) move(me, { min: 13 })
     settled.current = true
   })
   useEffect(() => {
@@ -121,18 +126,19 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
   }, [asked])
 
   const locate = () => {
-    if (!navigator.geolocation) return tell('Ta przeglądarka nie podaje lokalizacji')
+    if (state.me) return pick(state.me, undefined, 13) // apka i tak ją śledzi, a na nowy pomiar stojący komputer czeka nawet 20 sekund
+    if (!navigator.geolocation) return tell(tr('Ta przeglądarka nie podaje lokalizacji'))
     setLocating(true)
     whereAmI().then((me) => {
       setAsked((n) => n + 1)
       settled.current = true
       setMe(me); pick(me, undefined, 13)
     }, (why: 'blocked' | 'denied' | 'failed') => {
-      if (why === 'failed') return tell('Nie udało się ustalić lokalizacji', 'Spróbuj jeszcze raz za chwilę.')
+      if (why === 'failed') return tell(tr('Nie udało się ustalić lokalizacji'), tr('Spróbuj jeszcze raz za chwilę.'))
       ask({
-        ...(why === 'blocked' ? { title: 'Lokalizacja jest zablokowana', text: 'Przeglądarka zapamiętała odmowę. Kliknij ikonkę obok adresu strony, zezwól na lokalizację i dopiero wtedy kliknij OK.' }
-          : { title: 'Brak dostępu do lokalizacji', text: 'Bez niej nie widać, jak daleko masz do zadań. Kliknij OK, a przeglądarka zapyta jeszcze raz.' }),
-        cancel: 'Anuluj', choices: [{ label: 'OK', kind: 'main', run: locate }],
+        ...(why === 'blocked' ? { title: tr('Lokalizacja jest zablokowana'), text: tr('Przeglądarka zapamiętała odmowę. Kliknij ikonkę obok adresu strony, zezwól na lokalizację i dopiero wtedy kliknij OK.') }
+          : { title: tr('Brak dostępu do lokalizacji'), text: tr('Bez niej nie widać, jak daleko masz do zadań. Kliknij OK, a przeglądarka zapyta jeszcze raz.') }),
+        cancel: tr('Anuluj'), choices: [{ label: 'OK', kind: 'main', run: locate }],
       })
     }).finally(() => setLocating(false))
   }
@@ -186,7 +192,7 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
     const listeners = [
       map.on('idle', () => { nameCenter(); if (moved.current) { moved.current = false; aimed() } }), // ikonki nowego miejsca mogły się dopiero wczytać
       map.on('dragstart', () => { settled.current = true; dragged() }),
-      map.on('moveend', (event) => { if (event.originalEvent) { moved.current = true; aimed() } }), // bez originalEvent mapę przesunęła strona
+      map.on('moveend', (event) => { target.current = undefined; if (event.originalEvent) { moved.current = true; aimed() } }), // bez originalEvent mapę przesunęła strona
       map.on('click', ({ point, lngLat }) => press(point.x, point.y, [lngLat.lng, lngLat.lat])),
       map.on('mouseenter', 'poi', () => { map.getCanvas().style.cursor = 'pointer' }),
       map.on('mouseleave', 'poi', () => { map.getCanvas().style.cursor = '' }),
@@ -209,10 +215,10 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
   const faded = (other: Task) => !!task && !aiming && task.id !== other.id && placesOf(task).length > 1 // inne zadania nie mieszają się wtedy z jego sklepami
   return (
     <>
-      {state.me && <MapMark map={map} at={state.me}><span role="img" aria-label="Ty" className="grid size-8 place-items-center rounded-full border-2 border-[#3b3e49] bg-[#15161d] text-[13px] text-white shadow-[0_0_0_1.5px_#0e0d13]">▲</span></MapMark>}
+      {state.me && <MapMark map={map} at={state.me}><span role="img" aria-label={tr('Ty')} className="grid size-8 place-items-center rounded-full border-2 border-[#3b3e49] bg-[#15161d] text-[13px] text-white shadow-[0_0_0_1.5px_#0e0d13]">▲</span></MapMark>}
       {history.map(({ id, title, at }) => at && (
         <MapMark key={id} map={map} at={at} z={id === selected?.id ? 2 : 1}>
-          <button type="button" aria-label={`Wykonane: ${title}`} title={title} onClick={(event) => { event.stopPropagation(); if (selected) nav.replace(pastUrl(id)); else nav.push(pastUrl(id)) }} className="relative grid size-17 place-items-center">
+          <button type="button" aria-label={tr('Wykonane: {0}', title)} title={title} onClick={(event) => { event.stopPropagation(); if (selected) nav.replace(pastUrl(id)); else nav.push(pastUrl(id)) }} className="relative grid size-17 place-items-center">
             {id === selected?.id && <Ring />}
             <span className="pointer-events-auto grid size-8 place-items-center rounded-full border-2 border-[#1b1a24] bg-[#f584ae] text-[#1b1a24]"><Icon name="check" size={18} /></span>
           </button>
@@ -232,8 +238,8 @@ function Scene({ map, is3d, setIs3d, setNear }: { map: Map; is3d: boolean; setIs
       </div>
 
       <div className="glass absolute z-10 top-[calc(env(safe-area-inset-top)+12px)] right-4 flex flex-col rounded-full md:top-6 md:right-6">
-        <button type="button" onClick={locate} disabled={locating} aria-label="Pokaż moją lokalizację" title="Pokaż moją lokalizację" className="grid size-13 place-items-center rounded-full hover:text-pink"><Icon name="location" size={22} className="rotate-90" /></button>
-        <button type="button" onClick={toggle3d} aria-label={is3d ? 'Widok płaski' : 'Widok 3D'} title={is3d ? 'Widok płaski' : 'Widok 3D'} className="grid size-13 place-items-center rounded-full pt-0.5 font-head text-2xl hover:text-pink">{is3d ? '2D' : '3D'}</button>
+        <button type="button" onClick={locate} disabled={locating} aria-label={tr('Pokaż moją lokalizację')} title={tr('Pokaż moją lokalizację')} className="grid size-13 place-items-center rounded-full hover:text-pink"><Icon name="location" size={22} className="rotate-90" /></button>
+        <button type="button" onClick={toggle3d} aria-label={is3d ? tr('Widok płaski') : tr('Widok 3D')} title={is3d ? tr('Widok płaski') : tr('Widok 3D')} className="grid size-13 place-items-center rounded-full pt-0.5 font-head text-2xl hover:text-pink">{is3d ? '2D' : '3D'}</button>
       </div>
     </>
   )
@@ -257,7 +263,7 @@ function Pin({ map, at, task, shop, selected, ring, faded, onPress }: { map: Map
   const cart = bought ? 'check' : 'cart.fill'
   return (
     <MapMark map={map} at={at} anchor="top" y={-pin.tip} z={(selected ? 2 : 0) + (small ? 0 : 1)}>
-      <button type="button" aria-label={[shop && [shop.name, bags].filter(Boolean).join(' '), task.title, task.group && `grupa ${task.group.name}`, task.fresh && 'nowe', task.big && 'duży priorytet', distance(state.me, at)].filter(Boolean).join(', ')}
+      <button type="button" aria-label={[shop && [shop.name, bags].filter(Boolean).join(' '), task.title, task.group && tr('grupa {0}', task.group.name), task.fresh && tr('nowe'), task.big && tr('duży priorytet'), distance(state.me, at)].filter(Boolean).join(', ')}
         onClick={(event) => { event.stopPropagation(); onPress() }} className={cx('group flex w-27 flex-col items-center transition-opacity', faded && 'opacity-35 hover:opacity-100 focus-visible:opacity-100')}>{/* inaczej mapa dostaje to samo kliknięcie i zamyka panel */}
         <span className={cx('relative grid place-items-center', pin.box)}>
           {selected && ring && <Ring />}

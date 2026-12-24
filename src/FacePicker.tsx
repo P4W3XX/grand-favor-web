@@ -1,15 +1,16 @@
+import { tr } from './lang'
 import { myInitials, type Profile } from './logic'
 import { cx, Section, Sign } from './ui'
 
 /** Zapisuje się w polu emoji, bo wcześniej były tu emoji. '' = inicjały. */
 const FACES: [string, string][] = [
-  ['', 'Inicjały'], ['loki', 'Loki i żółte okulary'], ['warkocze', 'Dwa warkocze'], ['czapka', 'Czapka daszkiem do tyłu'], ['okulary', 'Proste włosy i okulary'], ['broda', 'Krótkie włosy i broda'],
-  ['krecone', 'Kręcone włosy'], ['zimowa', 'Zimowa czapka'], ['opaska', 'Warkoczyki i opaska'], ['luzak', 'Okulary na głowie'], ['kok', 'Blond kok'],
+  ['', tr('Inicjały')], ['loki', tr('Loki i żółte okulary')], ['warkocze', tr('Dwa warkocze')], ['czapka', tr('Czapka daszkiem do tyłu')], ['okulary', tr('Proste włosy i okulary')], ['broda', tr('Krótkie włosy i broda')],
+  ['krecone', tr('Kręcone włosy')], ['zimowa', tr('Zimowa czapka')], ['opaska', tr('Warkoczyki i opaska')], ['luzak', tr('Okulary na głowie')], ['kok', tr('Blond kok')],
 ]
 
 /** Inicjały albo postać. small: mniejsze, żeby zmieściły się w okienku */
 export const FacePicker = ({ profile, onPick, small }: { profile: Profile; onPick: (emoji: string) => void; small?: boolean }) => (
-  <Section title="Ikonka">
+  <Section title={tr('Ikonka')}>
     <div className={cx('grid', small ? 'grid-cols-6 gap-2.5 p-3' : 'grid-cols-4 gap-3 p-4')}>
       {FACES.map(([id, name]) => {
         const face = id && `/faces/${id}.webp`, on = profile.emoji === face

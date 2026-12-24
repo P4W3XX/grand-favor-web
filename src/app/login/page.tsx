@@ -5,10 +5,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { account, cloud, googleSignIn, signIn, signUp } from '../../cloud'
 import { FacePicker } from '../../FacePicker'
 import { ProfileFields } from '../../FirstProfile'
+import { tr } from '../../lang'
 import { myInitials, profileOf, type Profile } from '../../logic'
 import { useNav } from '../../nav'
 import { useApp } from '../../store'
-import { Button, cx, Face, Field, Icon, Section, START, STRIP } from '../../ui'
+import { Button, cx, Face, Field, Section, START, STRIP } from '../../ui'
 
 /** Nowe konto albo logowanie. */
 export default function Login() {
@@ -25,6 +26,12 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string>()
   useEffect(() => { if (me || !cloud) replace('/') }, [me, replace])
+  // „Wstecz” ze strony Google oddaje tę stronę tak, jak stała, czyli z wyłączonymi przyciskami.
+  useEffect(() => {
+    const back = () => setBusy(false)
+    window.addEventListener('pageshow', back)
+    return () => window.removeEventListener('pageshow', back)
+  }, [])
 
   const send = async (event: FormEvent) => {
     event.preventDefault()
@@ -41,41 +48,39 @@ export default function Login() {
     setProblem(wrong)
     setBusy(false)
   }
-  const moving = state.tasks.length + state.people.length > 0 && 'Zadania i osoby z tej przeglądarki przejdą na konto.'
+  const moving = state.tasks.length + state.people.length > 0 && tr('Zadania i osoby z tej przeglądarki przejdą na konto.')
   const ready = email.includes('@') && (isNew ? nick.length >= 3 && password.length >= 8 : !!password)
   return (
-    <main aria-label={isNew ? 'Nowe konto' : 'Logowanie'} className={cx(START, 'mission max-h-[calc(100dvh-24px)] [--font-head:var(--font-gta)]')}>
+    <main aria-label={isNew ? tr('Nowe konto') : tr('Logowanie')} className={cx(START, 'mission max-h-[calc(100dvh-24px)] [--font-head:var(--font-gta)]')}>
       <form onSubmit={send} className="flex max-h-[inherit] flex-col">
         <header className="flex shrink-0 items-center gap-3 px-5 pt-6 pb-4">
           <Face text={isNew ? profile.emoji || myInitials(profile) : 'GF'} size={52} />
-          <h1 className="min-w-0 grow font-gta text-[31px] leading-none font-semibold tracking-[.02em] text-white uppercase">{isNew ? 'Nowe konto' : 'Zaloguj się'}</h1>
-          <Button title="Wróć" icon="close" iconOnly onClick={() => replace('/')} />
+          <h1 className="min-w-0 grow font-gta text-[31px] leading-none font-semibold tracking-[.02em] text-white uppercase">{isNew ? tr('Nowe konto') : tr('Zaloguj się')}</h1>
+          <Button title={tr('Wróć')} icon="close" iconOnly onClick={() => replace('/')} />
         </header>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-5">
-          <button type="button" onClick={google} disabled={busy} className="flex h-12 w-full items-center justify-center gap-3 bg-white text-[17px] font-semibold text-[#1f1f1f] transition hover:brightness-95 active:scale-[.97]"><GoogleLogo />Kontynuuj z Google</button>
-          <p className="py-2.5 text-center text-[15px] text-dim">albo e-mail i hasło</p>
+          <button type="button" onClick={google} disabled={busy} className="flex h-12 w-full items-center justify-center gap-3 bg-white text-[17px] font-semibold text-[#1f1f1f] transition hover:brightness-95 active:scale-[.97]"><GoogleLogo />{tr('Kontynuuj z Google')}</button>
+          <p className="py-2.5 text-center text-[15px] text-dim">{tr('albo e-mail i hasło')}</p>
           <Section>
-            <div role="radiogroup" aria-label="Nowe konto czy logowanie" className="flex gap-1 p-1.5">
+            <div role="radiogroup" aria-label={tr('Nowe konto czy logowanie')} className="flex gap-1 p-1.5">
               {[true, false].map((value) => (
                 <label key={String(value)} className={cx('grid h-10 grow basis-0 cursor-pointer place-items-center text-[15px] font-semibold has-focus-visible:outline-2 has-focus-visible:outline-pink', isNew === value ? 'bg-pink text-onpink' : 'hover:bg-white/5')}>
-                  <input type="radio" name="isNew" checked={isNew === value} onChange={() => { setNew(value); setProblem(undefined) }} className="sr-only" />{value ? 'Nowe konto' : 'Mam już konto'}
+                  <input type="radio" name="isNew" checked={isNew === value} onChange={() => { setNew(value); setProblem(undefined) }} className="sr-only" />{value ? tr('Nowe konto') : tr('Mam już konto')}
                 </label>
               ))}
             </div>
           </Section>
-          <Section footer={[isNew && 'Po nicku znajdą Cię znajomi. Hasło: co najmniej 8 znaków.', moving].filter(Boolean).join(' ') || undefined}>
+          <Section footer={[isNew && tr('Po nicku znajdą Cię znajomi. Hasło: co najmniej 8 znaków.'), moving].filter(Boolean).join(' ') || undefined}>
             {isNew && <ProfileFields profile={profile} change={change} />}
-            <Field label="E-mail" type="email" name="email" value={email} autoComplete="username" autoCapitalize="none" maxLength={200} onChange={(event) => setEmail(event.target.value)} />
-            <Field label="Hasło" type="password" name="password" value={password} autoComplete={isNew ? 'new-password' : 'current-password'} maxLength={72} onChange={(event) => setPassword(event.target.value)} />
+            <Field label={tr('E-mail')} type="email" name="email" value={email} autoComplete="username" autoCapitalize="none" maxLength={200} onChange={(event) => setEmail(event.target.value)} />
+            <Field label={tr('Hasło')} type="password" name="password" value={password} autoComplete={isNew ? 'new-password' : 'current-password'} maxLength={72} onChange={(event) => setPassword(event.target.value)} />
           </Section>
           {isNew && <FacePicker small profile={profile} onPick={(emoji) => change({ emoji })} />}
         </div>
         <div className={cx(STRIP, 'shrink-0')}>
           {problem && <p role="alert" className="mb-3 text-[17px] text-[#ff9a93]">{problem}</p>}
-          <div className="flex gap-2">
-            <button disabled={busy || !ready} className="h-12 grow bg-pink text-[17px] font-semibold text-onpink transition hover:brightness-105 active:scale-[.97]">{busy ? 'Chwila…' : isNew ? 'Załóż konto' : 'Zaloguj się'}</button>
-            <Link href="/privacy" aria-label="Prywatność" title="Prywatność" className="grid size-12 shrink-0 place-items-center bg-card transition hover:brightness-125"><Icon name="privacy" /></Link>
-          </div>
+          <button disabled={busy || !ready} className="h-12 w-full bg-pink text-[17px] font-semibold text-onpink transition hover:brightness-105 active:scale-[.97]">{busy ? tr('Chwila…') : isNew ? tr('Załóż konto') : tr('Zaloguj się')}</button>
+          <Link href="/privacy" className="-mb-2 grid h-11 place-items-center text-[15px] text-dim hover:text-text">{tr('Prywatność')}</Link>
         </div>
       </form>
     </main>

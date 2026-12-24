@@ -3,6 +3,7 @@ import { AttributionControl, Map, Marker, setWorkerUrl, type MapOptions, type Po
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { IconName } from './icons'
+import { tr } from './lang'
 import type { LngLat } from './logic'
 import { poiTile, TILE_SCALE } from './poiTile'
 import { tell } from './store'
@@ -20,7 +21,7 @@ export function MapCanvas({ style, options, children }: { style: StyleSpecificat
     try {
       made = new Map({ ...start.current, container: box.current!, attributionControl: false })
     } catch {
-      tell('Mapa nie działa w tej przeglądarce', 'Włącz akcelerację grafiki (WebGL) albo otwórz stronę w innej przeglądarce. Zadania działają bez mapy.')
+      tell(tr('Mapa nie działa w tej przeglądarce'), tr('Włącz akcelerację grafiki (WebGL) albo otwórz stronę w innej przeglądarce. Zadania działają bez mapy.'))
       return
     }
     made.addControl(new AttributionControl({ compact: true }), 'top-left')

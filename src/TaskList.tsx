@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { tr } from './lang'
 import { distance, progress, type Task } from './logic'
 import { taskUrl, useNav } from './nav'
 import { useApp } from './store'
@@ -14,15 +15,15 @@ export function TaskList() {
   const mine = tasks.filter((t) => !t.doer && !t.group), others = tasks.filter((t) => t.doer)
   if (path !== '/tasks' && path !== '/task') return null
   return (
-    <Page title="Zadania" action={<Button title="Historia misji" icon="history" iconOnly onClick={() => push('/history')} />} className={path === '/task' ? 'max-xl:hidden' : undefined}>
+    <Page title={tr('Zadania')} action={<Button title={tr('Historia misji')} icon="history" iconOnly onClick={() => push('/history')} />} className={path === '/task' ? 'max-xl:hidden' : undefined}>
       {!tasks.length && (
-        <Empty icon="done" title="Czysto" text="Dodaj zwykłe zadanie, listę albo cel do uzbierania.">
-          <Button main title="Dodaj zadanie" icon="plus" onClick={() => push('/add')} />
+        <Empty icon="done" title={tr('Czysto')} text={tr('Dodaj zwykłe zadanie, listę albo cel do uzbierania.')}>
+          <Button main title={tr('Dodaj zadanie')} icon="plus" onClick={() => push('/add')} />
         </Empty>
       )}
-      {mine.length > 0 && <Section title="Twoje">{mine.map((task) => <TaskRow key={task.id} task={task} />)}</Section>}
+      {mine.length > 0 && <Section title={tr('Twoje')}>{mine.map((task) => <TaskRow key={task.id} task={task} />)}</Section>}
       {groups.map(({ id, name }) => { const shared = tasks.filter((t) => t.group?.id === id); return shared.length > 0 && <Section key={id} title={name}>{shared.map((task) => <TaskRow key={task.id} task={task} />)}</Section> })}
-      {others.length > 0 && <Section title="Zlecone znajomym">{others.map((task) => <TaskRow key={task.id} task={task} />)}</Section>}
+      {others.length > 0 && <Section title={tr('Zlecone znajomym')}>{others.map((task) => <TaskRow key={task.id} task={task} />)}</Section>}
     </Page>
   )
 }
@@ -31,7 +32,7 @@ export function TaskRow({ task }: { task: Task }) {
   const state = useApp()
   const path = usePathname()
   const open = useSearchParams().get('id') === task.id
-  const facts = [task.fresh && 'Nowe', state.people.find((p) => p.id === (task.doer ?? task.from))?.name ?? task.by, progress(task), task.at && distance(state.me, task.at)].filter(Boolean).join(' · ')
+  const facts = [task.fresh && tr('Nowe'), state.people.find((p) => p.id === (task.doer ?? task.from))?.name ?? task.by, progress(task), task.at && distance(state.me, task.at)].filter(Boolean).join(' · ')
   return (
     <Link href={taskUrl(task.id)} replace={path === '/task'} aria-current={open || undefined} className={cx('flex min-h-16 items-center gap-4 px-4 py-3 hover:picked active:picked', open && 'picked')}>
       <Badge {...taskBadge(task, state)} />

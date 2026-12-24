@@ -1,3 +1,5 @@
+import { lang, locale, tr } from './lang.ts'
+
 export type LngLat = [number, number]
 export type Relation = 'partner' | 'family' | 'friend'
 /** name: moja nazwa tej osoby, a bez niej ta z konta, user: konto tej osoby, real i nick: imię z nazwiskiem i nick z jej konta, emoji: jej postać, status: zaproszenie bez odpowiedzi, wysłane albo dostane */
@@ -11,8 +13,8 @@ export type Goal = { now: number; target: number; unit: string }
 export type Task = { id: string; title: string; text: string; at: LngLat | null; doer: string | null; fan: string | null; items?: Item[]; shops?: Shop[]; goal?: Goal; big?: true; icon?: Icon; from?: string; fresh?: true; group?: { id: string; name: string }; by?: string }
 /** Obrazki na pinezkę zadania: nazwa symbolu iPhone'a i podpis w formularzu. */
 export const ICONS = {
-  'camera.macro': 'Kwiaty', 'cart.fill': 'Zakupy', 'shippingbox.fill': 'Paczka', 'gift.fill': 'Prezent', 'fork.knife': 'Jedzenie', 'house.fill': 'Dom',
-  'wrench.and.screwdriver.fill': 'Naprawa', 'car.fill': 'Auto', 'pills.fill': 'Apteka', 'pawprint.fill': 'Zwierzak', 'banknote.fill': 'Pieniądze', 'phone.fill': 'Telefon',
+  'camera.macro': tr('Kwiaty'), 'cart.fill': tr('Zakupy'), 'shippingbox.fill': tr('Paczka'), 'gift.fill': tr('Prezent'), 'fork.knife': tr('Jedzenie'), 'house.fill': tr('Dom'),
+  'wrench.and.screwdriver.fill': tr('Naprawa'), 'car.fill': tr('Auto'), 'pills.fill': tr('Apteka'), 'pawprint.fill': tr('Zwierzak'), 'banknote.fill': tr('Pieniądze'), 'phone.fill': tr('Telefon'),
 } as const
 export type Icon = keyof typeof ICONS
 /** nick bez małpy, emoji: '' = inicjały */
@@ -33,7 +35,7 @@ export function restore({ login, ...saved }: State & { login?: string }): State 
   return login ? { ...saved, started: true } : saved
 }
 
-export const RELATIONS: Record<Relation, string> = { partner: 'Druga połówka', family: 'Rodzina', friend: 'Znajomi' }
+export const RELATIONS: Record<Relation, string> = { partner: tr('Druga połówka'), family: tr('Rodzina'), friend: tr('Znajomi') }
 
 export const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((word) => [...word][0]).join('').toUpperCase()
@@ -41,7 +43,7 @@ export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).m
 export const profileOf = (state: State): Profile => ({ nick: '', first: '', last: '', emoji: '', ...state.profile })
 export const fullName = ({ first, last }: Profile) => `${first.trim()} ${last.trim()}`.trim()
 /** Inicjał imienia i nazwiska, także przy dwóch imionach. Bez danych „JA”. */
-export const myInitials = ({ first, last }: Profile) => (initials(first).slice(0, 1) + initials(last).slice(0, 1)) || 'JA'
+export const myInitials = ({ first, last }: Profile) => (initials(first).slice(0, 1) + initials(last).slice(0, 1)) || tr('JA')
 /** „@Paweł X” → „pawelx” */
 export const cleanNick = (text: string) => text.toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[^a-z0-9._]/g, '').slice(0, 20)
 
@@ -58,12 +60,12 @@ export const allDone = (items: Item[]) => items.length > 0 && items.every((i) =>
 /** Linie na mapie od głównego miejsca zadania do każdego sklepu z jego listy. */
 export const branches = ({ at, shops }: Pick<Task, 'at' | 'shops'>): [LngLat, LngLat][] => (at ? (shops ?? []).map((shop) => [at, shop.at]) : [])
 export const count = (items: Item[]) => `${items.filter((i) => i.done).length}/${items.length}`
-export const progress = ({ items, goal }: Task) => (goal ? `${amount(goal.now)} z ${amount(goal.target, goal.unit)}` : items?.length ? `Lista ${count(items)}` : undefined)
+export const progress = ({ items, goal }: Task) => (goal ? tr('{0} z {1}', amount(goal.now), amount(goal.target, goal.unit)) : items?.length ? tr('Lista {0}', count(items)) : undefined)
 
-export const amount = (value: number, unit = '') => `${value.toLocaleString('pl-PL')} ${unit}`.trim()
-/** „1 500” i „12,50” na liczbę większą od zera, a wszystko inne na undefined. */
-export function parseAmount(text: string) {
-  const plain = text.replace(/\s/g, '')
+export const amount = (value: number, unit = '') => `${value.toLocaleString(locale)} ${unit}`.trim()
+/** „1 500” i „12,50”, a po angielsku też „1,500”, na liczbę większą od zera, a wszystko inne na undefined. */
+export function parseAmount(text: string, english = lang === 'en') {
+  const plain = text.replace(english ? /\s|,(?=\d{3}(?!\d))/g : /\s/g, '')
   return /^\d{1,9}([.,]\d{1,2})?$/.test(plain) ? Number(plain.replace(',', '.')) || undefined : undefined
 }
 /** Okrągłe kwoty do szybkiego dodawania: 500 daje 10 i 50, a 8 samo 1. */
@@ -82,9 +84,9 @@ export const addProgress = (state: State, taskId: string, by: number): State => 
 
 /** Czego brakuje do końca zadania, albo undefined. */
 export function missing({ items, goal }: Task) {
-  if (goal && goal.now < goal.target) return { title: 'Cel jeszcze nieosiągnięty', text: `Brakuje: ${amount(Math.round((goal.target - goal.now) * 100) / 100, goal.unit)}` }
+  if (goal && goal.now < goal.target) return { title: tr('Cel jeszcze nieosiągnięty'), text: tr('Brakuje: {0}', amount(Math.round((goal.target - goal.now) * 100) / 100, goal.unit)) }
   const left = items?.filter((i) => !i.done) ?? []
-  if (left.length) return { title: 'Nie wszystko odhaczone', text: `Zostało: ${left.map((i) => i.text).join(', ')}` }
+  if (left.length) return { title: tr('Nie wszystko odhaczone'), text: tr('Zostało: {0}', left.map((i) => i.text).join(', ')) }
 }
 
 export function editItems(state: State, taskId: string, change: (items: Item[]) => Item[]): State {
@@ -118,9 +120,9 @@ export function taskMessage(state: State, task: Task) {
   const left = task.items?.filter((i) => !i.done) ?? []
   const list = (shop?: string) => left.filter((i) => i.shop === shop).map((i) => `• ${i.text}`)
   return [
-    [task.title, task.text, task.goal && missing(task)?.text, ...list(), task.at && `Miejsce: ${mapLink(task.at)}`],
+    [task.title, task.text, task.goal && missing(task)?.text, ...list(), task.at && tr('Miejsce: {0}', mapLink(task.at))],
     ...(task.shops ?? []).map((shop) => (list(shop.id).length ? [`${shop.name}: ${mapLink(shop.at)}`, ...list(shop.id)] : [])),
-    [fan && `${fan.name} to doceni ❤️`],
+    [fan && tr('{0} to doceni ❤️', fan.name)],
   ].map((part) => part.filter(Boolean).join('\n')).filter(Boolean).join('\n\n')
 }
 
@@ -167,7 +169,7 @@ export function completeTask(state: State, task: Task, now = Date.now()): State 
 }
 
 /** Poziomy relacji: od ilu serduszek i jak się nazywa. */
-const LEVELS = [[0, 'Rozgrzewka'], [3, 'Dobry kontakt'], [10, 'Blisko'], [25, 'Pełne zaufanie']] as const
+const LEVELS = [[0, tr('Rozgrzewka')], [3, tr('Dobry kontakt')], [10, tr('Blisko')], [25, tr('Pełne zaufanie')]] as const
 /** next: kolejny poziom i ile do niego brakuje, a na najwyższym brak. fill: zapełnienie każdego odcinka paska od 0 do 1 */
 export function bond(hearts: number) {
   const level = LEVELS.filter(([from]) => hearts >= from).length, next = LEVELS[level]
@@ -181,13 +183,13 @@ export function bond(hearts: number) {
 export function dayText(time: number, now = Date.now()) {
   const day = new Date(time), today = new Date(now), yesterday = new Date(now)
   yesterday.setDate(today.getDate() - 1)
-  if (day.toDateString() === today.toDateString()) return 'Dziś'
-  if (day.toDateString() === yesterday.toDateString()) return 'Wczoraj'
-  return day.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', ...(day.getFullYear() !== today.getFullYear() && { year: 'numeric' }) })
+  if (day.toDateString() === today.toDateString()) return tr('Dziś')
+  if (day.toDateString() === yesterday.toDateString()) return tr('Wczoraj')
+  return day.toLocaleDateString(locale, { day: 'numeric', month: 'long', ...(day.getFullYear() !== today.getFullYear() && { year: 'numeric' }) })
 }
 
 /** Jak nazywa się ktoś z kontem, dopóki nie dostanie ode mnie własnej nazwy. */
-export const accountName = ({ real, nick }: Pick<Person, 'real' | 'nick'>) => real || (nick && `@${nick}`) || 'Ktoś'
+export const accountName = ({ real, nick }: Pick<Person, 'real' | 'nick'>) => real || (nick && `@${nick}`) || tr('Ktoś')
 /** Pusta nazwa przywraca tę z konta, a bez konta nic nie zmienia. */
 export const renamePerson = (state: State, id: string, name: string): State => ({
   ...state, people: state.people.map((p) => (p.id === id ? { ...p, name: name.trim() || (p.user ? accountName(p) : p.name) } : p)),
@@ -220,5 +222,5 @@ export function distance(from: LngLat | undefined, to: LngLat) {
   if (!from) return undefined
   const far = km(from, to)
   if (far < 0.995) return `${Math.round(far * 100) * 10} m`
-  return `${far < 10 ? far.toFixed(1).replace('.', ',') : Math.round(far)} km`
+  return `${far < 10 ? far.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : Math.round(far)} km`
 }

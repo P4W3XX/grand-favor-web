@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { ICON_PATHS, type IconName } from './icons'
+import { tr } from './lang'
 import { initials, missing, myInitials, profileOf, RELATIONS, type Goal, type Person, type Relation, type State, type Task } from './logic'
 import { useNav } from './nav'
 import { ask, finish, maps, saveMaps, update, type Maps } from './store'
@@ -83,7 +84,7 @@ export function RouteLink({ at: [lng, lat], ...rest }: Look & { at: [number, num
     event.preventDefault()
     const guest = window.location.pathname === '/link' // bez profilu nie dałoby się zmienić zapamiętanego wyboru
     ask({
-      title: 'Gdzie otworzyć trasę?', text: guest ? undefined : 'Zapamiętamy wybór. Zmienisz go w swoim profilu.', cancel: 'Anuluj',
+      title: tr('Gdzie otworzyć trasę?'), text: guest ? undefined : tr('Zapamiętamy wybór. Zmienisz go w swoim profilu.'), cancel: tr('Anuluj'),
       choices: (Object.keys(MAPS) as Maps[]).map((one) => ({ label: MAPS[one], run: () => { if (!guest) saveMaps(one); window.open(route(one), '_blank', 'noreferrer') } })),
     })
   }
@@ -110,7 +111,7 @@ const BESIDE = 'panel left-(--rail) md:inset-y-0 md:right-auto md:h-auto md:w-10
 export const Page = ({ title, action, back, className, children }: { title: string; action?: ReactNode; back?: () => void; className?: string; children: ReactNode }) => (
   <main className={cx('fixed inset-y-0 right-0 z-10 overflow-y-auto overscroll-contain px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+112px)] sm:pb-6', BESIDE, className)}>
     <header className="mb-3 flex min-h-12 items-center gap-2">
-      {back && <Button title="Wróć" icon="back" iconOnly onClick={back} />}
+      {back && <Button title={tr('Wróć')} icon="back" iconOnly onClick={back} />}
       <h1 className="grow pt-1 pl-1 font-head text-[44px] leading-none">{title}</h1>
       {action}
     </header>
@@ -126,7 +127,7 @@ export const STRIP = 'border-t border-white/15 bg-[#232331] px-5 py-4'
 function useEscape(close: () => void) {
   const escape = useEffectEvent(close)
   useEffect(() => {
-    const press = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('dialog[open]')) escape() }
+    const press = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('dialog[open]')) { event.preventDefault(); escape() } } // inaczej to samo naciśnięcie zamyka okienko, które właśnie otworzyło
     window.addEventListener('keydown', press)
     return () => window.removeEventListener('keydown', press)
   }, [])
@@ -205,7 +206,7 @@ export const Select = ({ label, value, options, onChange }: { label: string; val
 
 /** Kim jest ta osoba. */
 export const RelationPicker = ({ value, onPick }: { value: Relation; onPick: (relation: Relation) => void }) => (
-  <Section title="Kto to?" footer="Druga połówka i rodzina zbierają serduszka za zadania.">
+  <Section title={tr('Kto to?')} footer={tr('Druga połówka i rodzina zbierają serduszka za zadania.')}>
     {(Object.keys(RELATIONS) as Relation[]).map((one) => (
       <label key={one} className="flex min-h-13 cursor-pointer items-center px-4 hover:bg-white/5 has-focus-visible:bg-white/10">
         <span className="grow">{RELATIONS[one]}</span>
@@ -225,9 +226,9 @@ export function useTaskActions(task: Task | undefined) {
       const end = () => { back(); finish(task) }
       const left = missing(task)
       if (!left) return end()
-      ask({ ...left, cancel: 'Wróć', choices: [{ label: 'Zakończ', kind: 'main', run: end }] })
+      ask({ ...left, cancel: tr('Wróć'), choices: [{ label: tr('Zakończ'), kind: 'main', run: end }] })
     },
-    remove: () => task && ask({ title: `${task.from ? 'Odrzucić' : 'Usunąć'} zadanie „${task.title}”?`, text: task.group ? 'Zniknie u całej grupy.' : task.from && 'Osoba, która je zleciła, dowie się o tym.', cancel: 'Anuluj', choices: [
-      { label: task.from ? 'Odrzuć' : 'Usuń', kind: 'danger', run: () => { back(); update((state) => ({ ...state, tasks: state.tasks.filter((t) => t.id !== task.id) })) } }] }),
+    remove: () => task && ask({ title: tr('{0} zadanie „{1}”?', task.from ? tr('Odrzucić') : tr('Usunąć'), task.title), text: task.group ? tr('Zniknie u całej grupy.') : task.from && tr('Osoba, która je zleciła, dowie się o tym.'), cancel: tr('Anuluj'), choices: [
+      { label: task.from ? tr('Odrzuć') : tr('Usuń'), kind: 'danger', run: () => { back(); update((state) => ({ ...state, tasks: state.tasks.filter((t) => t.id !== task.id) })) } }] }),
   }
 }

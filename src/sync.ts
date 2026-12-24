@@ -1,3 +1,4 @@
+import { tr } from './lang.ts'
 import { accountName, ICONS, type Goal, type Group, type Item, type LngLat, type Member, type Past, type Person, type Profile, type Relation, type Shop, type State, type Task } from './logic.ts'
 
 // Zamiana danych strony na wiersze w bazie i z powrotem. Tabele: supabase/migrations.
@@ -20,7 +21,7 @@ const place = (value: unknown): LngLat | null => (Array.isArray(value) && value.
 export function taskFrom(id: string, data: Record<string, unknown>): Task {
   const goal = data.goal as Goal | undefined, target = number(goal?.target)
   return {
-    id, title: text(data.title, 60) || 'Zadanie', text: text(data.text, 240), at: place(data.at), doer: text(data.doer, 60) || null, fan: text(data.fan, 60) || null,
+    id, title: text(data.title, 60) || tr('Zadanie'), text: text(data.text, 240), at: place(data.at), doer: text(data.doer, 60) || null, fan: text(data.fan, 60) || null,
     ...(Array.isArray(data.items) && { items: list(data.items).map((i): Item => ({ id: i.id as string, text: text(i.text, 2000), done: i.done === true, ...(typeof i.shop === 'string' && { shop: i.shop }) })) }),
     ...(Array.isArray(data.shops) && { shops: list(data.shops).flatMap((s): Shop[] => { const at = place(s.at); return at ? [{ id: s.id as string, name: text(s.name, 80), at }] : [] }) }),
     ...(target && target > 0 && { goal: { now: number(goal!.now) ?? 0, target, unit: text(goal!.unit, 12) } }),
@@ -51,13 +52,13 @@ export function stateFrom(me: string, profiles: ProfileRow[], contacts: ContactR
   const crews = groups?.map(({ id, name }): Group => {
     const rows = members.filter((m) => m.group_id === id).sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role)), mine = rows.find((m) => m.member === me)
     return {
-      id, name, ...(mine?.role === 'invited' && { by: nameOf(mine.invited_by) ?? 'Ktoś' }),
-      members: rows.map(({ member, role }): Member => { const emoji = known(member)?.emoji; return { user: member, role, name: member === me ? 'Ty' : nameOf(member) ?? 'Zaproszona osoba', ...(emoji && { emoji }), ...(member === me && { me: true }) } }),
+      id, name, ...(mine?.role === 'invited' && { by: nameOf(mine.invited_by) ?? tr('Ktoś') }),
+      members: rows.map(({ member, role }): Member => { const emoji = known(member)?.emoji; return { user: member, role, name: member === me ? tr('Ty') : nameOf(member) ?? tr('Zaproszona osoba'), ...(emoji && { emoji }), ...(member === me && { me: true }) } }),
     }
   })
   const news: News[] = []
   const open = tasks.flatMap((row): Task[] => {
-    const task = taskFrom(row.id, row.data), tellAbout = (kind: News['kind'], user: string | null) => news.push({ id: row.id, kind, who: (person(user) ?? people.find((p) => p.id === task.doer))?.name ?? 'Ktoś', title: task.title })
+    const task = taskFrom(row.id, row.data), tellAbout = (kind: News['kind'], user: string | null) => news.push({ id: row.id, kind, who: (person(user) ?? people.find((p) => p.id === task.doer))?.name ?? tr('Ktoś'), title: task.title })
     if (row.group_id) {
       const group = crews?.find((g) => g.id === row.group_id), by = row.owner !== me && nameOf(row.owner)
       return group ? [{ ...task, doer: null, fan: null, group: { id: group.id, name: group.name }, ...(by && { by }), ...(!row.seen_by?.includes(me) && { fresh: true }) }] : []
@@ -74,8 +75,8 @@ export function stateFrom(me: string, profiles: ProfileRow[], contacts: ContactR
   const mine = known(me)
   const past = history?.map(({ id, data, done_at, news: untold }): Past => {
     const task = taskFrom(id, data), group = data.group as Task['group'], by = data.by !== me && nameOf(data.by)
-    if (untold) news.push({ id, kind: 'done', who: by || 'Ktoś', title: task.title })
-    return { ...task, ...(typeof data.from === 'string' && { from: data.from }), ...(group && { group: { id: text(group.id, 60), name: text(group.name, 30) }, ...(data.by !== me && { by: by || 'Ktoś' }) }), doneAt: Date.parse(done_at) }
+    if (untold) news.push({ id, kind: 'done', who: by || tr('Ktoś'), title: task.title })
+    return { ...task, ...(typeof data.from === 'string' && { from: data.from }), ...(group && { group: { id: text(group.id, 60), name: text(group.name, 30) }, ...(data.by !== me && { by: by || tr('Ktoś') }) }), doneAt: Date.parse(done_at) }
   })
   return { people, tasks: open, news, ...(crews && { groups: crews }), ...(past && { history: past }), ...(mine && { profile: { nick: mine.nick, first: mine.first, last: mine.last, emoji: mine.emoji } }) }
 }

@@ -1,131 +1,142 @@
-<img src="docs/ikona.webp" width="112" alt="Ikonka apki: różowa pinezka z sercem na nocnej mapie">
+<img src="docs/ikona.webp" width="112" alt="App icon: a pink pin with a heart on a night map">
+
+**English** · [Polski](README.pl.md)
 
 # Grand Favor
 
-**Zwykłe sprawy jak misje w Leonidzie.** Mama prosi o kwiaty, Lucia o kolację przy plaży, a ekipa organizuje grilla. Każda prośba ma pinezkę na prawdziwej mapie, a wygląd jest inspirowany GTA 6.
+**Everyday errands, played like missions in Leonida.** Mom asks for flowers, Lucia wants dinner by the beach, and the crew is planning a barbecue. Every favor gets a pin on a real map, with a look inspired by GTA 6.
 
-**[Otwórz apkę: grand-favor-web.vercel.app](https://grand-favor-web.vercel.app/)**
+**[Open the app: grand-favor-web.vercel.app](https://grand-favor-web.vercel.app/)**
 
-![Nocna mapa Miami w 3D z pinezkami zadań](docs/noc-3d.webp)
+![Night map of Miami in 3D with task pins](docs/en/noc-3d.webp)
 
-Zdjęcia są z Miami, bo na nim wzorowane jest Vice City. Apka działa jednak na mapie całego świata, więc w Radomiu też da się dostać misję.
+The pictures show Miami because Vice City is based on it. The app runs on a map of the whole world though, so you can get a mission in your own town too.
 
-## Co potrafi
+## What it does
 
-### Mapa z misjami
+### A map full of missions
 
-![Mapa Miami w dzień z pinezkami zadań](docs/mapa.webp)
+![Map of Miami by day with task pins](docs/en/mapa.webp)
 
-- Różowa pinezka to duży priorytet, czarna to zwykłe zadanie, a żółta kropka oznacza coś nowego.
-- Serduszko przy pinezce mówi, że ktoś bliski to doceni.
-- Mapa ma widok 3D, a w nocy, czyli w trybie ciemnym, zmienia kolory.
-- Po przybliżeniu widać sklepy i inne miejsca. Dotknij któregoś, żeby dodać tam zadanie.
-- Trasa otwiera się w Mapach Google albo Apple.
+- A pink pin is high priority, a black one is a regular task, and a yellow dot means something new.
+- A heart on a pin means someone close to you will appreciate it.
+- The map has a 3D view, and it changes colors at night, which means in dark mode.
+- Zoom in to see shops and other places. Tap one to add a task there.
+- Directions open in Google Maps or Apple Maps.
 
-### Jedno zadanie, kilka sklepów
+### One task, several shops
 
-![Zadanie „Grill na plaży” połączone na mapie z trzema sklepami](docs/sklepy.webp)
+![The “Beach barbecue” task connected to three shops on the map](docs/en/sklepy.webp)
 
-Duża pinezka to główne zadanie, a kropki prowadzą do jego sklepów. Pod każdym widać, ile już kupione, a gdy jest wszystko, koszyk zmienia się w ptaszka. Lista w karcie jest podzielona tak samo.
+The big pin is the main task, and the dots lead to its shops. Each shop shows how much you already have, and once you have everything, its cart turns into a check mark. The list on the task card is split the same way.
 
-Zadanie może też być zwykłe albo z celem do uzbierania, na przykład zrzutką na kabriolet.
+A task can also be a simple one, or have a goal to reach, like saving up for a convertible.
 
-### Ekipa do 5 osób
+### A crew of up to 5
 
-![Grupa „Ekipa z Leonidy” ze wspólnymi zadaniami i osobami](docs/grupa.webp)
+![The “Leonida Crew” group with its shared tasks and people](docs/en/grupa.webp)
 
-Załóż grupę i zaproś znajomych. Wspólne zadania każdy może dodawać, zmieniać i kończyć, a reszta widzi to od razu.
+Start a group and invite your friends. Anyone can add, edit and finish shared tasks, and everyone else sees it right away.
 
-### Zaufanie zdobywa się przysługami
+### Trust is earned with favors
 
-![Profil Lucii z najwyższym poziomem relacji](docs/profil.webp)
+![Lucia’s profile at the highest relationship level](docs/en/profil.webp)
 
-Za zadania dla rodziny i drugiej połówki dostaje się serduszka. Im ich więcej, tym wyższy poziom relacji:
+Tasks for your family and your partner earn hearts. The more hearts, the higher the relationship level:
 
-| Serduszka | Poziom |
+| Hearts | Level |
 | --- | --- |
-| 0 | Rozgrzewka |
-| 3 | Dobry kontakt |
-| 10 | Blisko |
-| 25 | Pełne zaufanie |
+| 0 | Warming up |
+| 3 | Good terms |
+| 10 | Close |
+| 25 | Full trust |
 
-Znajomych dodaje się po nicku i dopiero po ich zgodzie. Ktoś bez konta dostaje link do jednego zadania.
+You add friends by username, and they have to accept first. Someone without an account gets a link to a single task.
 
-### Historia misji
+### Mission history
 
-![Historia wykonanych zadań z ptaszkami na mapie](docs/historia.webp)
+![History of finished tasks with check marks on the map](docs/en/historia.webp)
 
-Wykonane zadania zostają na liście i na mapie.
+Finished tasks stay on the list and on the map.
 
-### Na telefonie
+### On your phone
 
 <p>
-  <img src="docs/telefon-mapa.webp" width="24%" alt="Nocna mapa na telefonie">
-  <img src="docs/telefon-zadanie.webp" width="24%" alt="Karta zadania „Kup kwiaty” z podpisem „Mama to doceni”">
-  <img src="docs/telefon-sklepy.webp" width="24%" alt="Zadanie podzielone na sklepy na telefonie">
-  <img src="docs/telefon-lista.webp" width="24%" alt="Lista zadań na telefonie">
+  <img src="docs/en/telefon-mapa.webp" width="24%" alt="Night map on a phone">
+  <img src="docs/en/telefon-zadanie.webp" width="24%" alt="The “Buy flowers” task card with the note “Mom will appreciate it”">
+  <img src="docs/en/telefon-sklepy.webp" width="24%" alt="A task split into shops on a phone">
+  <img src="docs/en/telefon-lista.webp" width="24%" alt="Task list on a phone">
 </p>
 
-## Wkrótce: iOS i Android
+### In English and Polish
 
-Niedługo pojawi się apka na iPhone'a i Androida. Będzie mieć to, co wersja webowa, i do tego rzeczy, których na stronie nie ma:
+The app picks your browser’s language, and shows English if that is neither Polish nor English. You can change it on the start screen or in your profile, under “Settings”.
 
-- **Powiadomienia:** ktoś zleci zadanie albo je skończy, a telefon da znać, nawet gdy apka jest zamknięta.
-- **Przypomnienia w pobliżu:** przechodzisz obok sklepu z listy, a telefon przypomina, co tam kupić.
-- **Przypomnienia o godzinie:** wybierasz dzień i porę, a misja sama się odezwie.
-- **Wibracje:** krótki sygnał, gdy odhaczasz rzecz z listy albo kończysz zadanie.
+## Coming soon: iOS and Android
 
-Do tego czasu wersja webowa działa też w przeglądarce na telefonie.
+An app for iPhone and Android is on its way. It will do everything the web version does, plus a few things a website can’t:
 
-## Pierwsza misja
+- **Notifications:** someone gives you a task or finishes one, and your phone tells you, even when the app is closed.
+- **Nearby reminders:** you walk past a shop from your list, and your phone reminds you what to buy there.
+- **Timed reminders:** pick a day and time, and the mission will call you.
+- **Haptics:** a short buzz when you check something off or finish a task.
 
-1. Załóż konto i wybierz postać albo inicjały. Samouczek pokaże resztę w 7 krokach.
-2. W „Znajomych” dodaj kogoś po nicku albo załóż grupę.
-3. Naciśnij plus, wpisz tytuł i dotknij mapy.
-4. Zrób swoje i kliknij „Zrobione”.
+Until then, the web version also works in your phone’s browser.
 
-## Uruchomienie u siebie
+## Your first mission
 
-Potrzebny jest Node.js. Strona jest w Next.js, Tailwind i MapLibre, a konta i zadania na żywo w Supabase.
+1. Create an account and pick a character or your initials. The tutorial shows you the rest in 7 steps.
+2. In “Friends”, add someone by username or start a group.
+3. Press the plus, type a title and tap the map.
+4. Do your part and click “Done”.
+
+## Support the project
+
+Grand Favor is free, with no ads and no paid features. If you find it useful, you can buy us a coffee: **[buymeacoffee.com/pawexx](https://buymeacoffee.com/pawexx)**.
+
+## Run it yourself
+
+You need Node.js. The site is built with Next.js, Tailwind and MapLibre, with accounts and live tasks in Supabase.
 
 ```bash
-npm install     # raz, na początku
-npm run dev     # podgląd w trakcie pracy
-npm run build   # gotowa wersja
-npm test        # testy
-npm run icons   # ikonki Phosphor do src/icons.ts
+npm install     # once, at the start
+npm run dev     # preview while you work
+npm run build   # production build
+npm test        # tests
+npm run icons   # Phosphor icons into src/icons.ts
 ```
 
-Bez ustawionego serwera dane siedzą w przeglądarce. Nie ma wtedy kont, znajomych z kontem ani grup.
+Without a server, everything is kept in the browser. There are no accounts, no friends with accounts and no groups then.
 
-### Serwer (Supabase)
+### Server (Supabase)
 
-1. Załóż darmowy projekt na supabase.com.
-2. SQL Editor: wklej i uruchom po kolei pliki z `supabase/migrations`, każdy tylko raz.
-3. Authentication, Sign In / Providers, Email: włącz „Confirm email”. Wbudowana poczta wysyła tylko do osób z zespołu i najwyżej 2 wiadomości na godzinę, więc bez własnej poczty (SMTP) inni założą konto tylko przez Google.
-4. Connect: skopiuj adres projektu i klucz „publishable” do `.env.local`, potem uruchom stronę ponownie:
+1. Create a free project at supabase.com.
+2. SQL Editor: paste and run the files from `supabase/migrations` in order, each one only once.
+3. Authentication, Sign In / Providers, Email: turn on “Confirm email”. The built-in mail only reaches people on your team and sends at most 2 messages an hour, so without your own mail server (SMTP) everyone else can only sign up with Google.
+4. Connect: copy the project URL and the “publishable” key into `.env.local`, then restart the site:
 
    ```bash
-   NEXT_PUBLIC_SUPABASE_URL=https://<projekt>.supabase.co
-   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<klucz publishable>
+   NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
    ```
 
-5. Logowanie przez Google (można pominąć): w Google Auth Platform zrób klienta „Web application” z adresem zwrotnym `https://<projekt>.supabase.co/auth/v1/callback`, wklej jego Client ID i Secret w Supabase (Authentication, Sign In / Providers, Google), a w Authentication, URL Configuration dopisz adres strony do Redirect URLs, np. `http://localhost:3210/**`. Pierwsze wejście przez Google wyłącza hasło konta z tym samym e-mailem, bo bez potwierdzania e-maila mógł je ustawić ktoś obcy.
+5. Google sign-in (optional): in Google Auth Platform create a “Web application” client with the redirect address `https://<project>.supabase.co/auth/v1/callback`, and paste its Client ID and Secret into Supabase (Authentication, Sign In / Providers, Google). Then add your site’s address to Redirect URLs in Authentication, URL Configuration, for example `http://localhost:3210/**`. The first Google sign-in turns off the password of an account with the same email, because without email confirmation a stranger could have set it.
 
-### Gdzie co jest
+### Where things are
 
-- `src/app`: ekrany.
-- `src/MapView.tsx` i `src/mapStyle.ts`: mapa, pinezki i kolory.
-- `src/logic.ts`: zasady zadań, list i relacji. To kopia z apki na iPhone'a (`fucha-ios`), więc zmianę zasad wprowadzaj w obu miejscach. Tylko tutaj są pola serwera, grupy, sklepy połączone z zadaniem na mapie, poziomy relacji, historia i nazwy znajomych, a tylko na iPhonie przypomnienia.
-- `src/cloud.ts` łączy się z serwerem, a `src/sync.ts` zamienia dane.
-- `src/LinkTask.tsx`: zadanie z linku `/link?k=…` dla osoby bez konta. U innych otworzy się dopiero, gdy strona jest w internecie.
-- `src/db.test.ts`: sprawdza zasady dostępu do bazy.
-- `src/Tour.tsx` i `public/tour`: samouczek i jego obrazki.
+- `src/app`: screens.
+- `src/MapView.tsx` and `src/mapStyle.ts`: the map, pins and colors.
+- `src/logic.ts`: rules for tasks, lists and relationships. It is a copy from the iPhone app (`fucha-ios`), so change the rules in both places. Server fields, groups, shops connected to their task on the map, relationship levels, history and names for friends exist only here, and reminders only on the iPhone.
+- `src/lang.ts` picks the language, and `src/en.ts` holds the English texts. Polish is the source: write `tr('Polski tekst')` in the code and add the translation to `src/en.ts`. The site won’t build without it.
+- `src/cloud.ts` talks to the server, and `src/sync.ts` converts the data.
+- `src/LinkTask.tsx`: a task opened from a `/link?k=…` link by someone without an account. Other people can open it only once the site is online.
+- `src/db.test.ts`: checks the database access rules.
+- `src/Tour.tsx` and `public/tour`: the tutorial and its pictures, separate for each language.
 
-## Skąd to wszystko
+## Credits
 
-Mapa: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://www.openmaptiles.org/) i [OpenFreeMap](https://openfreemap.org). Ikonki: [Phosphor](https://phosphoricons.com).
+Map: [OpenStreetMap](https://www.openstreetmap.org/copyright), [OpenMapTiles](https://www.openmaptiles.org/) and [OpenFreeMap](https://openfreemap.org). Icons: [Phosphor](https://phosphoricons.com).
 
-Autor: [P4W3XX](https://github.com/P4W3XX)
+Creators: [P4W3XX](https://github.com/P4W3XX) and [iKlocus](https://www.tiktok.com/@iklocus)
 
-To projekt fanowski. Nie jest związany z Rockstar Games ani Take-Two Interactive i nie zawiera plików z gry.
+This is a fan project. It is not affiliated with Rockstar Games or Take-Two Interactive and contains no files from the game.

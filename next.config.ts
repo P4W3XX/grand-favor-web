@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
   devIndicators: false, // kółko „N” zasłaniało profil w bocznym menu
   turbopack: { rules: { '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' } } },
   poweredByHeader: false,
+  experimental: { useOffline: true, staleTimes: { static: 86400 } }, // bez zasięgu strony otwierają się z pamięci, a brakująca czeka na internet, zamiast pokazać błąd przeglądarki
   headers: async () => [{
     source: '/(.*)',
     headers: [

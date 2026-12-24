@@ -3,7 +3,8 @@ import type { Map } from 'maplibre-gl'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { addToLink, checkInLink, finishLink, openLink } from './cloud'
+import { addToLink, checkInLink, finishLink, insist, openLink } from './cloud'
+import { tr } from './lang'
 import { addProgress, allDone, branches, count, editItems, fit, initials, inShop, missing, type Item, type LngLat, type Task } from './logic'
 import { MapCanvas, MapMark } from './MapCanvas'
 import { mapStyle } from './mapStyle'
@@ -26,6 +27,7 @@ export function LinkTask() {
   const [failed, setFailed] = useState(false)
   const [finished, setFinished] = useState<string>() // kto zlecił zrobione zadanie
   const sending = useRef(0)
+  const queue = useRef<Promise<unknown>>(Promise.resolve()) // odhaczenie i cofnięcie mają dotrzeć w tej kolejności
   const round = useRef(0) // starsza odpowiedź nie cofa nowszej zmiany
 
   const load = useCallback(async () => {
@@ -45,12 +47,10 @@ export function LinkTask() {
     return () => { clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', run) }
   }, [load, finished])
 
-  const send = async (job: () => Promise<unknown>) => {
+  const send = (job: () => Promise<unknown>) => {
     sending.current++
     round.current++
-    try { await job() } catch { tell('Nie udało się zapisać', 'Sprawdź internet i spróbuj jeszcze raz.') }
-    sending.current--
-    load()
+    queue.current = queue.current.then(() => insist(job)).catch(() => tell(tr('Nie udało się zapisać'), tr('Sprawdź internet i spróbuj jeszcze raz.'))).finally(() => { sending.current--; load() })
   }
   const change = (edit: (state: { people: []; tasks: Task[] }) => { tasks: Task[] }) => setSeen((now) => now && { ...now, task: edit({ people: [], tasks: [now.task] }).tasks[0] })
   const check = (item: Item) => {
@@ -65,7 +65,7 @@ export function LinkTask() {
       done.set({ title: seen!.task.title })
     })
     const left = missing(seen!.task)
-    if (left) ask({ ...left, cancel: 'Wróć', choices: [{ label: 'Zakończ', kind: 'main', run: end }] })
+    if (left) ask({ ...left, cancel: tr('Wróć'), choices: [{ label: tr('Zakończ'), kind: 'main', run: end }] })
     else end()
   }
 
@@ -75,16 +75,16 @@ export function LinkTask() {
       <MapCanvas style={style} options={{ center: [19.4, 52], zoom: 5, dragRotate: false }}>
         {(map) => seen && <Places map={map} seen={seen} card={card} />}
       </MapCanvas>
-      <main ref={card} aria-label={task?.title ?? 'Zadanie'} aria-busy={seen === undefined && !failed} className={cx(START, TASK, 'max-h-[60dvh] md:max-h-[calc(100dvh-24px)]')}>
-        {finished ? <Empty icon="done" title="Zrobione!" text={`${finished} już o tym wie.`} />
-          : seen === null ? <Empty icon="done" title="Nie ma tego zadania" text="Jest już zrobione albo usunięte. Możesz też mieć niepełny link." />
+      <main ref={card} aria-label={task?.title ?? tr('Zadanie')} aria-busy={seen === undefined && !failed} className={cx(START, TASK, 'max-h-[60dvh] md:max-h-[calc(100dvh-24px)]')}>
+        {finished ? <Empty icon="done" title={tr('Zrobione!')} text={tr('{0} już o tym wie.', finished)} />
+          : seen === null ? <Empty icon="done" title={tr('Nie ma tego zadania')} text={tr('Jest już zrobione albo usunięte. Możesz też mieć niepełny link.')} />
           : task ? <TaskBody seen={seen} check={check} add={add} />
-          : failed ? <Empty icon="route" title="Nie udało się otworzyć" text="Sprawdź internet i spróbuj jeszcze raz."><Button title="Spróbuj ponownie" onClick={load} /></Empty>
-          : <p className="px-5 py-10 text-center text-dim">Otwieram zadanie…</p>}
+          : failed ? <Empty icon="route" title={tr('Nie udało się otworzyć')} text={tr('Sprawdź internet i spróbuj jeszcze raz.')}><Button title={tr('Spróbuj ponownie')} onClick={load} /></Empty>
+          : <p className="px-5 py-10 text-center text-dim">{tr('Otwieram zadanie…')}</p>}
         <div className={cx(TASK_FOOT, 'flex flex-col gap-1 pb-1')}>
           {task && !finished && <div className="flex gap-2">
-            {task.items?.some((i) => !i.done) ? <Button main disabled title={`Zrobione ${count(task.items)}`} className="grow" /> : <Button main title="Zrobione" icon="check" className="grow" onClick={finish} />}
-            {task.at && <RouteLink title="Wyznacz cel" icon="route" iconOnly at={task.at} />}
+            {task.items?.some((i) => !i.done) ? <Button main disabled title={tr('Zrobione {0}', count(task.items))} className="grow" /> : <Button main title={tr('Zrobione')} icon="check" className="grow" onClick={finish} />}
+            {task.at && <RouteLink title={tr('Wyznacz cel')} icon="route" iconOnly at={task.at} />}
           </div>}
           <OwnApp />
         </div>
@@ -95,7 +95,7 @@ export function LinkTask() {
 
 function OwnApp() {
   const signed = signedIn.use()
-  return <Link href={signed ? '/' : '/login'} className="grid h-11 place-items-center text-[15px] text-dim hover:text-text">{signed ? 'Otwórz moją mapę' : 'Chcesz zlecać własne zadania? Załóż konto'}</Link>
+  return <Link href={signed ? '/' : '/login'} className="grid h-11 place-items-center text-[15px] text-dim hover:text-text">{signed ? tr('Otwórz moją mapę') : tr('Chcesz zlecać własne zadania? Załóż konto')}</Link>
 }
 
 function TaskBody({ seen: { task, from, emoji, fan }, check, add }: { seen: LinkedTask; check: (item: Item) => void; add: (by: number) => void }) {
@@ -108,12 +108,12 @@ function TaskBody({ seen: { task, from, emoji, fan }, check, add }: { seen: Link
       {fan && <Fan name={fan} />}
       {task.text && <p className="break-words whitespace-pre-line">{task.text}</p>}
       <dl>
-        <Fact name="Zleca">{from}</Fact>
-        {task.big && <Fact name="Priorytet">Duży</Fact>}
+        <Fact name={tr('Zleca')}>{from}</Fact>
+        {task.big && <Fact name={tr('Priorytet')}>{tr('Duży')}</Fact>}
       </dl>
       {task.goal && <Progress goal={task.goal} add={add} />}
       {shops.map((shop) => { const here = inShop(items, shop.id); return <ShopPart key={shop.id} shop={shop} items={here}>{rows(here)}</ShopPart> })}
-      {loose.length > 0 && <List>{shops.length > 0 && <h2 className={cx(HEAD, 'px-3 py-2 text-xl')}>Gdziekolwiek</h2>}{rows(loose)}</List>}
+      {loose.length > 0 && <List>{shops.length > 0 && <h2 className={cx(HEAD, 'px-3 py-2 text-xl')}>{tr('Gdziekolwiek')}</h2>}{rows(loose)}</List>}
     </div>
   </>
 }

@@ -1,4 +1,5 @@
 import type { StyleSpecification } from 'maplibre-gl'
+import { lang } from './lang'
 import type { LngLat } from './logic'
 
 // Kolory zdjęte ze screenów GTA (dzień i noc), dane: OpenStreetMap (schemat OpenMapTiles).
@@ -24,7 +25,7 @@ const fill = (id: string, layer: string, color: unknown, filter?: unknown, extra
 const line = (id: string, layer: string, color: string, width: unknown, filter: unknown, paint = {}, minzoom = 0) =>
   ({ id, type: 'line', source: 'osm', 'source-layer': layer, minzoom, filter,
     layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': width, ...paint } })
-const placeName = ['coalesce', ['get', 'name:pl'], ['get', 'name:latin'], ['get', 'name']]
+const placeName = ['coalesce', ['get', `name:${lang}`], ['get', 'name:latin'], ['get', 'name']]
 const HEAD = 'Barlow Condensed', TEXT = 'Albert Sans'
 // Nazwy miast wąskie i wielkimi literami, a dzielnice zwykłym pismem, jak na mapie w GTA.
 const PLAIN = { 'text-font': [TEXT], 'text-transform': 'none', 'text-letter-spacing': 0.03 }

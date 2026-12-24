@@ -12,7 +12,7 @@ const icons = {
   'mappin': 'map-pin', 'shippingbox.fill': 'package', 'house.fill': 'house', 'wrench.and.screwdriver.fill': 'wrench', 'phone.fill': 'phone',
   map: 'map-trifold', list: 'list-checks:bold', people: 'users', addPerson: 'user-plus', plus: 'plus:bold', heart: 'heart', check: 'check:bold', checked: 'check-circle', circle: 'circle:regular',
   close: 'x:bold', remove: 'x-circle', edit: 'pencil-simple', trash: 'trash', send: 'paper-plane-tilt', bell: 'bell', location: 'navigation-arrow', route: 'arrow-bend-up-right:bold',
-  more: 'dots-three:bold', next: 'caret-right:bold', back: 'caret-left:bold', privacy: 'hand-palm', done: 'seal-check', history: 'clock-counter-clockwise:bold', github: 'github-logo', progress: 'chart-line-up:bold',
+  more: 'dots-three:bold', next: 'caret-right:bold', back: 'caret-left:bold', privacy: 'hand-palm', done: 'seal-check', history: 'clock-counter-clockwise:bold', github: 'github-logo', tiktok: 'tiktok-logo', progress: 'chart-line-up:bold',
 }
 const path = (icon) => {
   const [name, weight = 'fill'] = icon.split(':')

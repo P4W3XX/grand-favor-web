@@ -2,17 +2,18 @@
 import Link from 'next/link'
 import { useMemo } from 'react'
 import { cloud } from './cloud'
+import { lang, saveLang, tr } from './lang'
 import { MapCanvas, MapMark } from './MapCanvas'
 import { mapStyle } from './mapStyle'
 import { update } from './store'
 import { Button, cx, PinBadge, START, STRIP } from './ui'
 
 const PINS = [
-  { icon: 'camera.macro', love: true, big: false, title: 'Kup kwiaty', at: [-0.0035, 0.0062] },
-  { icon: 'wrench.and.screwdriver.fill', love: false, big: false, title: 'Oddaj wiertarkę', at: [0.002, 0.0032] },
-  { icon: 'fork.knife', love: true, big: true, title: 'Zarezerwuj stolik', at: [-0.0036, -0.0002] },
-  { icon: 'shippingbox.fill', love: false, big: false, title: 'Odbierz paczkę', at: [0.0075, -0.0015] },
-  { icon: 'gift.fill', love: true, big: true, title: 'Kup prezent', at: [0.0125, 0.0045] },
+  { icon: 'camera.macro', love: true, big: false, title: tr('Kup kwiaty'), at: [-0.0035, 0.0062] },
+  { icon: 'wrench.and.screwdriver.fill', love: false, big: false, title: tr('Oddaj wiertarkę'), at: [0.002, 0.0032] },
+  { icon: 'fork.knife', love: true, big: true, title: tr('Zarezerwuj stolik'), at: [-0.0036, -0.0002] },
+  { icon: 'shippingbox.fill', love: false, big: false, title: tr('Odbierz paczkę'), at: [0.0075, -0.0015] },
+  { icon: 'gift.fill', love: true, big: true, title: tr('Kup prezent'), at: [0.0125, 0.0045] },
 ] as const
 const [LNG, LAT] = [21.0122, 52.2297] // samo tło
 
@@ -37,16 +38,18 @@ export function Welcome({ covered }: { covered: boolean }) {
       </div>
       {/* zachód słońca z GTA: na telefonie ciemnieje do dołu, na komputerze do lewej, gdzie stoi okienko */}
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgb(69_43_84/.95)_0%,rgb(147_81_127/.35)_12%,rgb(94_60_105/0)_34%,rgb(69_43_84/.85)_56%,#452b54_74%)] md:bg-[linear-gradient(180deg,rgb(147_81_127/.75)_0%,rgb(147_81_127/.25)_22%,rgb(94_60_105/0)_45%),linear-gradient(90deg,#452b54_0%,rgb(94_60_105/.9)_28%,rgb(147_81_127/.3)_56%,rgb(147_81_127/.08)_100%)]" />
+      {/* na telefonie po lewej pod podpisem mapy, bo po prawej są pinezki */}
+      {!covered && <button type="button" lang={lang === 'pl' ? 'en' : 'pl'} onClick={() => saveLang(lang === 'pl' ? 'en' : 'pl')} className="glass absolute top-[calc(env(safe-area-inset-top)+60px)] left-4 h-11 rounded-full px-5 font-semibold hover:text-pink md:top-6 md:right-6 md:left-auto">{lang === 'pl' ? 'English' : 'Polski'}</button>}
       {!covered && (
         <main className={cx(START, 'flex flex-col gap-5')}>
           <h1 className="font-head text-[clamp(104px,32vw,168px)] leading-[.82] text-white">Grand<br />Favor</h1>
           <div className="mission">
-            <p className="px-5 pt-6 pb-5">Zlecaj zadania bliskim i zaznaczaj na mapie, gdzie mają je zrobić.</p>
+            <p className="px-5 pt-6 pb-5">{tr('Zlecaj zadania bliskim i zaznaczaj na mapie, gdzie mają je zrobić.')}</p>
             <div className={cx(STRIP, 'grid gap-2')}>
               {cloud ? <>
-                <Link href="/login" className="grid h-12 place-items-center bg-pink text-[17px] font-semibold text-onpink transition hover:brightness-105 active:scale-[.97]">Załóż konto</Link>
-                <Link href="/login?new=no" className="grid h-12 place-items-center bg-card text-[17px] font-semibold transition hover:brightness-125 active:scale-[.97]">Mam już konto</Link>
-              </> : <Button main title="Zaczynamy" onClick={() => update((now) => ({ ...now, started: true }))} />}
+                <Link href="/login" className="grid h-12 place-items-center bg-pink text-[17px] font-semibold text-onpink transition hover:brightness-105 active:scale-[.97]">{tr('Załóż konto')}</Link>
+                <Link href="/login?new=no" className="grid h-12 place-items-center bg-card text-[17px] font-semibold transition hover:brightness-125 active:scale-[.97]">{tr('Mam już konto')}</Link>
+              </> : <Button main title={tr('Zaczynamy')} onClick={() => update((now) => ({ ...now, started: true }))} />}
             </div>
           </div>
         </main>

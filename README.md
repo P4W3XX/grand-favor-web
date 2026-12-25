@@ -1,16 +1,76 @@
-<img src="docs/ikona.webp" width="112" alt="App icon: a pink pin with a heart on a night map">
+<div align="center">
 
-**English** · [Polski](README.pl.md)
+<img src="docs/ikona.webp" width="128" alt="App icon: a pink pin with a heart on a night map">
 
 # Grand Favor
 
-**Everyday errands, played like missions in Leonida.** Mom asks for flowers, Lucia wants dinner by the beach, and the crew is planning a barbecue. Every favor gets a pin on a real map, with a look inspired by GTA 6.
+**Everyday errands, played like missions in Leonida.**<br>
+Mom asks for flowers, Lucia wants dinner by the beach, and the crew is planning a barbecue.<br>
+Every favor gets a pin on a real map, with a look inspired by GTA 6.
 
-**[Open the app: grand-favor-web.vercel.app](https://grand-favor-web.vercel.app/)**
+<a href="https://grand-favor-web.vercel.app/"><img src="https://img.shields.io/badge/Web-open_the_app-ff5c93?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the web app"></a>
+<a href="https://grand-favor-web.vercel.app/grand-favor.apk"><img src="https://img.shields.io/badge/Android-download_APK-8b3f86?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK for Android"></a>
+<a href="https://grand-favor-web.vercel.app/grand-favor.ipa"><img src="https://img.shields.io/badge/iPhone-download_IPA-3f2460?style=for-the-badge&logo=apple&logoColor=white" alt="Download the IPA for iPhone"></a>
+
+**English** · [Polski](README.pl.md)
+
+[Get the app](#get-the-app) · [What it does](#what-it-does) · [Your first mission](#your-first-mission) · [Run it yourself](#run-it-yourself)
+
+</div>
 
 ![Night map of Miami in 3D with task pins](docs/en/noc-3d.webp)
 
 The pictures show Miami because Vice City is based on it. The app runs on a map of the whole world though, so you can get a mission in your own town too.
+
+## Get the app
+
+**The Android and iPhone apps are ready.** They aren’t in the stores, so you install them from a file.
+
+| | Where to get it | What to know |
+| --- | --- | --- |
+| **Web** | **[Open the app](https://grand-favor-web.vercel.app/)** | Nothing to install |
+| **Android** | **[Download the APK](https://grand-favor-web.vercel.app/grand-favor.apk)** (38 MB) | Android 7 or newer. Not on Google Play, only as an APK |
+| **iPhone** | **[Download the IPA](https://grand-favor-web.vercel.app/grand-favor.ipa)** (20 MB) | iOS 16.4 or newer. We’re having trouble getting it into the App Store, so for now it’s only an IPA |
+
+### iPhone
+
+![Grand Favor on an iPhone: the map, a task split into shops, notifications and the task list](docs/en/iphone.webp)
+
+<details>
+<summary><b>How to install it on an iPhone</b></summary>
+
+An iPhone won’t open an IPA file by itself. You need a computer and a free Apple account.
+
+1. Install [Sideloadly](https://sideloadly.io) or [AltStore](https://altstore.io) on your computer.
+2. Connect your iPhone and pick the downloaded `grand-favor.ipa` in that program.
+3. Sign in with your Apple account. The program signs the app and puts it on your phone.
+4. If your iPhone asks, turn on Developer Mode and trust your account in Settings.
+
+With a free Apple account the app works for 7 days, and then you install the same file again. Your tasks stay in your account. If that’s too much hassle, use the web version.
+
+</details>
+
+### Android
+
+![Grand Favor on Android: the map, a task split into shops, notifications and the task list](docs/en/android.webp)
+
+<details>
+<summary><b>How to install it on Android</b></summary>
+
+1. Download the APK on your phone and open it.
+2. Allow your browser to install apps when your phone asks.
+3. Tap “Install”.
+
+</details>
+
+### Only in the phone apps
+
+They do everything the web version does, plus a few things a website can’t:
+
+- **Notifications:** someone gives you a task or finishes one, and your phone tells you. With the app closed, it can take a while.
+- **Nearby reminders:** you walk past a shop from your list, and your phone reminds you what to buy there.
+- **Timed reminders:** pick a day and time, and the mission will call you.
+- **Haptics:** a short buzz when you check something off or finish a task.
 
 ## What it does
 
@@ -59,7 +119,7 @@ You add friends by username, and they have to accept first. Someone without an a
 
 Finished tasks stay on the list and on the map.
 
-### On your phone
+### In your phone’s browser
 
 <p>
   <img src="docs/en/telefon-mapa.webp" width="24%" alt="Night map on a phone">
@@ -71,17 +131,6 @@ Finished tasks stay on the list and on the map.
 ### In English and Polish
 
 The app picks your browser’s language, and shows English if that is neither Polish nor English. You can change it on the start screen or in your profile, under “Settings”.
-
-## Coming soon: iOS and Android
-
-An app for iPhone and Android is on its way. It will do everything the web version does, plus a few things a website can’t:
-
-- **Notifications:** someone gives you a task or finishes one, and your phone tells you, even when the app is closed.
-- **Nearby reminders:** you walk past a shop from your list, and your phone reminds you what to buy there.
-- **Timed reminders:** pick a day and time, and the mission will call you.
-- **Haptics:** a short buzz when you check something off or finish a task.
-
-Until then, the web version also works in your phone’s browser.
 
 ## Your first mission
 
@@ -108,7 +157,8 @@ npm run icons   # Phosphor icons into src/icons.ts
 
 Without a server, everything is kept in the browser. There are no accounts, no friends with accounts and no groups then.
 
-### Server (Supabase)
+<details>
+<summary><b>Server (Supabase)</b></summary>
 
 1. Create a free project at supabase.com.
 2. SQL Editor: paste and run the files from `supabase/migrations` in order, each one only once.
@@ -122,16 +172,21 @@ Without a server, everything is kept in the browser. There are no accounts, no f
 
 5. Google sign-in (optional): in Google Auth Platform create a “Web application” client with the redirect address `https://<project>.supabase.co/auth/v1/callback`, and paste its Client ID and Secret into Supabase (Authentication, Sign In / Providers, Google). Then add your site’s address to Redirect URLs in Authentication, URL Configuration, for example `http://localhost:3210/**`. The first Google sign-in turns off the password of an account with the same email, because without email confirmation a stranger could have set it.
 
-### Where things are
+</details>
+
+<details>
+<summary><b>Where things are</b></summary>
 
 - `src/app`: screens.
 - `src/MapView.tsx` and `src/mapStyle.ts`: the map, pins and colors.
-- `src/logic.ts`: rules for tasks, lists and relationships. It is a copy from the iPhone app (`fucha-ios`), so change the rules in both places. Server fields, groups, shops connected to their task on the map, relationship levels, history and names for friends exist only here, and reminders only on the iPhone.
+- `src/logic.ts`: rules for tasks, lists and relationships. The Android and iPhone app (`fucha-ios`) has its own copy, so change the rules in both places. Only the phone app has reminders and notifications.
 - `src/lang.ts` picks the language, and `src/en.ts` holds the English texts. Polish is the source: write `tr('Polski tekst')` in the code and add the translation to `src/en.ts`. The site won’t build without it.
 - `src/cloud.ts` talks to the server, and `src/sync.ts` converts the data.
 - `src/LinkTask.tsx`: a task opened from a `/link?k=…` link by someone without an account. Other people can open it only once the site is online.
 - `src/db.test.ts`: checks the database access rules.
 - `src/Tour.tsx` and `public/tour`: the tutorial and its pictures, separate for each language.
+
+</details>
 
 ## Credits
 
